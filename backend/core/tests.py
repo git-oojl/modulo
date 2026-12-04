@@ -99,9 +99,11 @@ class DashboardScopeTests(TestCase):
         Closing.objects.create(property=property, contact=contact, advisor=advisor, operation="venta", closed_on=timezone.localdate(), amount=9000, currency="USD", status=Closing.Status.VOID)
         client = APIClient()
         client.force_authenticate(advisor)
-        sales = client.get("/api/v1/dashboard/").json()["monthly_sales"]
+        data = client.get("/api/v1/dashboard/").json()
+        sales = data["monthly_sales"]
         self.assertEqual(len(sales), 6)
         self.assertEqual(float(sales[-1]["amount"]), 1000)
+        self.assertEqual(data["sales_count"], 1)
 
     def test_dashboard_separates_upcoming_and_overdue(self):
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
