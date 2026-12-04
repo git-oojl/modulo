@@ -24,7 +24,7 @@ class DemoSeedTests(TestCase):
 
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
-        photographed = Property.objects.get(title="Casa en Caborca, Chapultepec")
+        photographed = Property.objects.get(title="Casa en Caborca, Chapultepec, Tijuana")
         photographed.price = 1234567
         photographed.save(update_fields=("price",))
         call_command("seed_demo", verbosity=0)
@@ -47,14 +47,14 @@ class DemoSeedTests(TestCase):
 
     def test_seed_updates_legacy_titles(self):
         call_command("seed_demo", verbosity=0)
-        property = Property.objects.get(title="Casa contemporánea en Cacho")
+        property = Property.objects.get(title="Casa contemporánea en Cacho, Tijuana")
         property.title = "DEMO · Casa contemporánea en Cacho"
         property.save(update_fields=("title",))
 
         call_command("seed_demo", verbosity=0)
 
         property.refresh_from_db()
-        self.assertEqual(property.title, "Casa contemporánea en Cacho")
+        self.assertEqual(property.title, "Casa contemporánea en Cacho, Tijuana")
         self.assertEqual(Property.objects.count(), 40)
 
     def test_archive_title_update_preserves_listing(self):
@@ -75,7 +75,7 @@ class DemoSeedTests(TestCase):
 
     def test_seed_preserves_user_media(self):
         call_command("seed_demo", verbosity=0)
-        property = Property.objects.get(title="Casa contemporánea en Cacho")
+        property = Property.objects.get(title="Casa contemporánea en Cacho, Tijuana")
         old = PropertyMedia(property=property, alt_text="Imagen de demostración: Casa", is_cover=True)
         old.file.save("demo-casa-centro.svg", ContentFile(b"<svg></svg>"))
         old_path = old.file.path

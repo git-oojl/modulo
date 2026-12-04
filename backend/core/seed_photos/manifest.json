@@ -39,7 +39,8 @@
   },
   {
     "key": "casa-chapultepec-fotos",
-    "title": "Casa en Caborca, Chapultepec",
+    "title": "Casa en Caborca, Chapultepec, Tijuana",
+    "legacy_title": "Casa en Caborca, Chapultepec",
     "kind": "casa",
     "operation": "venta",
     "price": "6500000",
@@ -58,7 +59,8 @@
   },
   {
     "key": "casa-las-palmas-fotos",
-    "title": "Casa en Las Palmas",
+    "title": "Casa en Las Palmas, Tijuana",
+    "legacy_title": "Casa en Las Palmas",
     "kind": "casa",
     "operation": "venta",
     "price": "4950000",
@@ -96,7 +98,8 @@
   },
   {
     "key": "casa-agua-caliente-fotos",
-    "title": "Casa en Residencial Agua Caliente",
+    "title": "Casa en Residencial Agua Caliente, Tijuana",
+    "legacy_title": "Casa en Residencial Agua Caliente",
     "kind": "casa",
     "operation": "venta",
     "price": "7900000",
@@ -307,7 +310,8 @@
   },
   {
     "key": "casa-playas-de-rosarito-loma-blanca-2",
-    "title": "Casa en Playas de Rosarito, Loma Blanca 2",
+    "title": "Casa en Loma Blanca 2, Playas de Rosarito",
+    "legacy_title": "Casa en Playas de Rosarito, Loma Blanca 2",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -350,7 +354,8 @@
   },
   {
     "key": "depa-altamira-plus-tijuana-porticos-de-san-antonio-tijuana",
-    "title": "Departamento en Altamira Plus Tijuana, Pórticos de San Antonio, Tijuana",
+    "title": "Departamento en Altamira Plus, Pórticos de San Antonio, Tijuana",
+    "legacy_title": "Departamento en Altamira Plus Tijuana, Pórticos de San Antonio, Tijuana",
     "kind": "departamento",
     "operation": "venta",
     "price": "0",
@@ -382,7 +387,8 @@
   },
   {
     "key": "depa-colinas-fotos",
-    "title": "Departamento en Bonaterra",
+    "title": "Departamento en Bonaterra, Colinas de California, Tijuana",
+    "legacy_title": "Departamento en Bonaterra",
     "kind": "departamento",
     "operation": "venta",
     "price": "2800000",
@@ -399,7 +405,8 @@
   },
   {
     "key": "depa-playas-fotos",
-    "title": "Departamento Costa by Frasa",
+    "title": "Departamento en Costa by Frasa, Playas de Tijuana",
+    "legacy_title": "Departamento Costa by Frasa",
     "kind": "departamento",
     "operation": "renta",
     "price": "24500",
@@ -432,7 +439,8 @@
   },
   {
     "key": "depa-rio-fotos",
-    "title": "Departamento en Zona Río",
+    "title": "Departamento en Zona Río, Tijuana",
+    "legacy_title": "Departamento en Zona Río",
     "kind": "departamento",
     "operation": "venta",
     "price": "3400000",

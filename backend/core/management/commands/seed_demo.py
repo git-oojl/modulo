@@ -105,10 +105,11 @@ class Command(BaseCommand):
                     "address": f"Dirección privada de {neighborhood}, {city}", "public_location": f"{neighborhood}, {city}", "bedrooms": bedrooms, "bathrooms": bathrooms, "parking_spaces": parking, "area_m2": Decimal(area) if area else None, "land_area_m2": Decimal(land_area) if land_area else None,
                     "features": ["Visita con cita previa"], "advisor": users[advisor], "is_public": is_public,
             }
-            clean_title = title.removeprefix("DEMO · ")
+            old_clean_title = title.removeprefix("DEMO · ")
+            clean_title = f"{old_clean_title}, {city}"
             property = Property.objects.filter(title__in=(title, *legacy_titles.get(key, ()))).first()
             if not property:
-                property = Property.objects.filter(title=clean_title, advisor=users[advisor]).first()
+                property = Property.objects.filter(title__in=(clean_title, old_clean_title), advisor=users[advisor]).first()
             if property:
                 for field, value in defaults.items():
                     setattr(property, field, value)
