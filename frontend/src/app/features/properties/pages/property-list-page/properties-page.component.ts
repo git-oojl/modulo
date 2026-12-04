@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PropertiesApiService, PropertyDto } from '../../data-access/properties-api.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 export interface Propiedad {
   id: number | string;
@@ -18,6 +19,7 @@ export interface Propiedad {
   agente: string;
   estado: string;
   imagen?: string;
+  editable?: boolean;
 }
 
 @Component({
@@ -29,6 +31,7 @@ export interface Propiedad {
 })
 export class PropertiesPageComponent {
   private readonly api = inject(PropertiesApiService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
   propiedades: Propiedad[] = [];
@@ -55,7 +58,7 @@ export class PropertiesPageComponent {
   filtroOperacion = '';
   filtroTipo = '';
   filtroAgente = '';
-  filtroEstado = 'Activas';
+  filtroEstado = 'Inventario';
 
   // --- VARIABLES DE PAGINACIÓN ---
   paginaActual = 1;
@@ -69,6 +72,7 @@ export class PropertiesPageComponent {
   // --- GETTERS PARA PESTAÑAS (Tabs) ---
   get estadosTabs() {
     return [
+      { nombre: 'Inventario', cantidad: this.propiedades.filter(p => ['Activas', 'Reservadas', 'Borradores'].includes(p.estado)).length },
       { nombre: 'Activas', cantidad: this.contarPorEstado('Activas') },
       { nombre: 'Borradores', cantidad: this.contarPorEstado('Borradores') },
       { nombre: 'Reservadas', cantidad: this.contarPorEstado('Reservadas') },
@@ -79,6 +83,10 @@ export class PropertiesPageComponent {
 
   contarPorEstado(estado: string): number {
     return this.propiedades.filter((p) => p.estado === estado).length;
+  }
+
+  statusLabel(estado: string): string {
+    return ({ Activas: 'Activa', Borradores: 'Borrador', Reservadas: 'Reservada', Cerradas: 'Cerrada', Archivadas: 'Archivada' } as Record<string, string>)[estado] ?? estado;
   }
 
   cambiarEstado(estado: string) {
@@ -104,7 +112,7 @@ export class PropertiesPageComponent {
   get propiedadesFiltradas(): Propiedad[] {
     return this.propiedades.filter((p) => {
       // 1. Filtro por pestaña (estado)
-      const coincideEstado = p.estado === this.filtroEstado;
+      const coincideEstado = this.filtroEstado === 'Inventario' ? ['Activas', 'Reservadas', 'Borradores'].includes(p.estado) : p.estado === this.filtroEstado;
 
       // 2. Filtro por buscador
       const termino = this.filtroBusqueda.toLowerCase();
@@ -218,7 +226,7 @@ export class PropertiesPageComponent {
   }
 
   eliminarPropiedad(id: number | string) {
-    if (confirm('¿Estás seguro de eliminar esta propiedad?')) {
+    if (confirm('¿Archivar esta propiedad? Podrás encontrarla en Archivadas.')) {
       this.api.archive(String(id)).subscribe({ next: () => this.loadProperties(), error: () => { this.loadError = 'No se pudo archivar la propiedad.'; this.changeDetector.markForCheck(); } });
     }
   }
@@ -250,7 +258,8 @@ export class PropertiesPageComponent {
       precio: formatMoney(property.price, property.currency || 'MXN'),
       agente: property.advisor?.display_name ?? 'Sin asignar',
       estado: this.toDisplayStatus(property.status),
-      imagen: property.media.find((media) => media.is_cover)?.file,
+      imagen: (property.media.find((media) => media.is_cover) ?? property.media.find(media => !/\.pdf(?:[?#]|$)/i.test(media.file)))?.file,
+      editable: this.auth.hasAnyRole(['gerencia', 'administrador']) || property.advisor?.id === this.auth.user()?.id,
     };
   }
 

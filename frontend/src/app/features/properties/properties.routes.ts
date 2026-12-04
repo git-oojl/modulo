@@ -6,7 +6,7 @@ import { PropertyEditPageComponent } from './pages/property-edit-page/property-e
 
 export const propertiesRoutes: Routes = [
   { path: 'propiedades', component: PropertiesPageComponent },
-  { path: 'propiedades/nueva', component: PropertyCreatePageComponent },
+  { path: 'propiedades/nueva', component: PropertyCreatePageComponent, canDeactivate: [(component: PropertyCreatePageComponent) => component.canLeave()] },
   { path: 'propiedades/:id', component: PropertyDetailPageComponent },
   { path: 'propiedades/:id/editar', component: PropertyEditPageComponent },
 ];

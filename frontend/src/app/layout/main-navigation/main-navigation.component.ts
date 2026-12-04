@@ -40,12 +40,11 @@ export class MainNavigationComponent {
   get displayName(): string { return this.auth.user()?.displayName ?? 'Usuario'; }
   get roleLabel(): string { return this.auth.user()?.role ?? 'Sin sesión'; }
 
-  logout(): void {
+  async logout(): Promise<void> {
+    if (!(await this.router.navigate(['/login']))) return;
     this.auth.logout().subscribe({
-      next: () => void this.router.navigate(['/login']),
       error: () => {
         this.auth.clearLocalSession();
-        void this.router.navigate(['/login']);
       },
     });
   }

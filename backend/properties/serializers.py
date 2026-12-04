@@ -31,6 +31,7 @@ class PropertySerializer(serializers.ModelSerializer):
     advisor = UserReferenceSerializer(read_only=True)
     advisor_id = serializers.SlugRelatedField(source="advisor", slug_field="public_id", queryset=User.objects.all(), required=False, allow_null=True, write_only=True)
     media = PropertyMediaSerializer(many=True, read_only=True)
+    city = serializers.CharField(max_length=100, allow_blank=True, required=False)
 
     class Meta:
         model = Property
@@ -43,8 +44,15 @@ class PropertySerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         status = attrs.get("status", getattr(self.instance, "status", None))
         is_public = attrs.get("is_public", getattr(self.instance, "is_public", False))
+        city = attrs.get("city", getattr(self.instance, "city", ""))
+        if status in {Property.Status.ACTIVE, Property.Status.RESERVED} and not city.strip():
+            raise serializers.ValidationError({"city": "Indica la ciudad antes de activar la propiedad."})
         if is_public and status != Property.Status.ACTIVE:
             raise serializers.ValidationError({"is_public": "Solo una propiedad activa puede publicarse."})
+        if self.instance and self.instance.status != Property.Status.DRAFT and status == Property.Status.DRAFT:
+            raise serializers.ValidationError({"status": "Una propiedad registrada no puede volver a borrador."})
+        if self.instance and self.instance.status not in {Property.Status.ACTIVE, Property.Status.RESERVED} and status in {Property.Status.ACTIVE, Property.Status.RESERVED} and attrs.get("advisor", self.instance.advisor) is None:
+            raise serializers.ValidationError({"advisor_id": "Asigna un agente antes de activar la propiedad."})
         if status == Property.Status.CLOSED and (self.instance is None or self.instance.status != Property.Status.CLOSED):
             raise serializers.ValidationError({"status": "Una propiedad se cierra únicamente al registrar un cierre."})
         if self.instance and self.instance.status == Property.Status.CLOSED and status != Property.Status.CLOSED:

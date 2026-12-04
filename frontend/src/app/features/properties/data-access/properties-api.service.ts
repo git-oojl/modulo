@@ -68,4 +68,5 @@ export class PropertiesApiService extends ApiClientService {
   }
 
   deleteMedia(id: string, mediaId: string): Observable<void> { return this.http.delete<void>(`${this.resource}/${id}/media/${mediaId}/`); }
+  reorderPhotos(id: string, ids: string[]): Observable<PropertyMediaDto[]> { return this.http.post<PropertyMediaDto[]>(`${this.resource}/${id}/reorder-photos/`, { ids }); }
 }
