@@ -10,8 +10,8 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from appointments.models import Appointment
 from organizations.models import Organization
-from closings.models import Closing
-from contacts.models import Contact, ContactActivity
+from closings.models import Closing, CommissionEstimate
+from contacts.models import Contact, ContactActivity, PropertyInterest
 from properties.models import Property, PropertyMedia
 
 
@@ -33,12 +33,17 @@ class DemoSeedTests(TestCase):
         photographed = Property.objects.get(title="Casa en Caborca, Chapultepec, Tijuana")
         photographed.price = 1234567
         photographed.save(update_fields=("price",))
+        commission = CommissionEstimate.objects.filter(closing__status=Closing.Status.CURRENT).first()
+        commission.agent_share_percentage = 37
+        commission.save()
         call_command("seed_demo", verbosity=0)
 
         admin.refresh_from_db()
         self.assertEqual(admin.display_name, "María Pérez")
         photographed.refresh_from_db()
         self.assertEqual(photographed.price, 1234567)
+        commission.refresh_from_db()
+        self.assertEqual(commission.agent_share_percentage, 37)
         self.assertEqual(Property.objects.count(), 46)
         self.assertFalse(Property.objects.filter(title__icontains="operación histórica").exists())
         self.assertFalse(Closing.objects.filter(notes="Operación histórica de muestra.").exists())
@@ -101,6 +106,80 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_hot_properties_count_only_visible_recent_activity(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        foreign_contact = Contact.objects.create(name="Other", phone="5550000001", advisor=other)
+        prop = Property.objects.create(title="Casa", type="casa", operation="venta", status="activa", price=1000, city="Tijuana", advisor=advisor)
+        PropertyInterest.objects.create(contact=contact, property=prop)
+        PropertyInterest.objects.create(contact=foreign_contact, property=prop)
+        Appointment.objects.create(contact=contact, advisor=advisor, property=prop, starts_at=timezone.now() - timedelta(days=1))
+        Appointment.objects.create(contact=foreign_contact, advisor=other, property=prop, starts_at=timezone.now() - timedelta(days=1))
+        old = Appointment.objects.create(contact=contact, advisor=advisor, property=prop, starts_at=timezone.now() - timedelta(days=40))
+        Appointment.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=40))
+        client = APIClient()
+        client.force_authenticate(advisor)
+        data = client.get('/api/v1/dashboard/').json()['hot_properties']
+        self.assertEqual(len(data), 1)
+        self.assertEqual((data[0]['interests'], data[0]['appointments']), (1, 1))
+        self.assertEqual(data[0]['id'], str(prop.id))
+        prop.status = Property.Status.ARCHIVED
+        prop.save()
+        self.assertEqual(client.get('/api/v1/dashboard/').json()['hot_properties'], [])
+
+    def test_finance_period_filters_graph_and_totals_without_changing_goal(self):
+        today = timezone.localdate()
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        for name, owner, day, amount in (("recent", advisor, today, 100), ("older", advisor, today - timedelta(days=20), 200), ("other", other, today, 900)):
+            prop = Property.objects.create(title=name, type="casa", operation="venta", status="cerrada", price=amount, city="Tijuana", advisor=owner)
+            closing = Closing.objects.create(property=prop, contact=contact, advisor=owner, operation="venta", closed_on=day, amount=amount, currency="MXN")
+            CommissionEstimate.objects.create(closing=closing, percentage=5)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        week = client.get("/api/v1/dashboard/?period=week").json()
+        self.assertEqual(week["finance_period"]["granularity"], "day")
+        self.assertEqual(len(week["finance_series"]), 7)
+        self.assertEqual(float(week["finance_series"][-1]["values"]["MXN"]["sales"]), 100)
+        self.assertEqual(float(week["money_by_currency"][0]["sales"]), 100)
+        month = client.get("/api/v1/dashboard/?period=month").json()
+        self.assertEqual(month["finance_period"]["granularity"], "week")
+        self.assertEqual(float(month["money_by_currency"][0]["sales"]), 300)
+        self.assertEqual(week["sales_goal"], month["sales_goal"])
+        custom = client.get(f"/api/v1/dashboard/?period=custom&from={today - timedelta(days=20)}&to={today - timedelta(days=20)}").json()
+        self.assertEqual(float(custom["finance_series"][0]["values"]["MXN"]["sales"]), 200)
+        self.assertEqual(float(custom["money_by_currency"][0]["sales"]), 200)
+        self.assertEqual(client.get("/api/v1/dashboard/?period=custom&from=not-a-date&to=2020-01-01").status_code, 400)
+        self.assertEqual(client.get("/api/v1/dashboard/?period=custom&from=2020-01-02&to=2020-01-01").status_code, 400)
+
+    def test_financial_totals_separate_currency_status_and_agent(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        def closing(title, agent, currency, operation, amount, percentage, status=Closing.Status.CURRENT, commission_status="pendiente", day=None):
+            prop = Property.objects.create(title=title, type="casa", operation=operation, status="cerrada", price=amount, city="Tijuana", advisor=agent)
+            item = Closing.objects.create(property=prop, contact=contact, advisor=agent, operation=operation, closed_on=day or timezone.localdate(), amount=amount, currency=currency, status=status)
+            CommissionEstimate.objects.create(closing=item, percentage=percentage, status=commission_status)
+        closing("MXN sale", advisor, "MXN", "venta", 1000, 5)
+        closing("MXN rent", advisor, "MXN", "renta", 400, 10, commission_status="reportada_pagada")
+        closing("USD sale", advisor, "USD", "venta", 300, None)
+        closing("Voided", advisor, "USD", "venta", 500, 5, status=Closing.Status.VOID)
+        closing("Other", other, "MXN", "venta", 9000, 5)
+        closing("Future", advisor, "MXN", "venta", 6000, 5, day=timezone.localdate() + timedelta(days=1))
+        client = APIClient()
+        client.force_authenticate(advisor)
+        data = client.get("/api/v1/dashboard/").json()
+        values = {item["currency"]: item for item in data["money_by_currency"]}
+        self.assertEqual(set(values), {"MXN", "USD"})
+        self.assertEqual(float(values["MXN"]["sales"]), 1000)
+        self.assertEqual(float(values["MXN"]["rentals"]), 400)
+        self.assertEqual(float(values["MXN"]["pending_commission"]), 50)
+        self.assertEqual(float(values["MXN"]["reported_commission"]), 40)
+        self.assertEqual(values["USD"]["uncalculated_commissions"], 1)
+        self.assertEqual(data["closings"]["count"], 3)
+
     def test_sales_goal_uses_month_and_advisor_scope(self):
         Organization.objects.create(name="Team", timezone="UTC", monthly_sales_target=5)
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
@@ -182,3 +261,19 @@ class DashboardScopeTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["recent_activity"][0]["contact"], "Contacto")
+
+    def test_contact_activity_and_follow_up_are_reflected_in_dashboard(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        activity = client.post(f"/api/v1/contacts/{contact.id}/activities/", {"type": "llamada", "content": "Llamada realizada", "occurred_at": timezone.now().isoformat()}, format="json")
+        follow_up = client.post(f"/api/v1/contacts/{contact.id}/follow-ups/", {"due_at": timezone.now().isoformat(), "note": "Enviar propuesta"}, format="json")
+        self.assertEqual(activity.status_code, 201)
+        self.assertEqual(follow_up.status_code, 201)
+        data = client.get("/api/v1/dashboard/").json()
+        self.assertEqual(data["recent_activity"][0]["content"], "Llamada realizada")
+        self.assertEqual(data["recent_activity"][0]["contact_id"], str(contact.id))
+        self.assertEqual(data["pending_follow_up_count"], 1)
+        client.post(f"/api/v1/contacts/{contact.id}/follow-ups/{follow_up.data['id']}/complete/")
+        self.assertEqual(client.get("/api/v1/dashboard/").json()["pending_follow_up_count"], 0)

@@ -329,3 +329,6 @@
   .form-grid { grid-template-columns: 1fr; }
   .modal-container { width: 90%; margin: auto; }
 }
+.appointment-date { display: grid; gap: .15rem; }
+.appointment-date span, .appointment-date small { color: #777; font-size: .8rem; }
+.appointment-date small { overflow-wrap: anywhere; }

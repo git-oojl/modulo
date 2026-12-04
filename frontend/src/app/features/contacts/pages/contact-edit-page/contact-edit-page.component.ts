@@ -7,6 +7,7 @@ import { OrganizationApiService, LeadSourceDto } from '../../../settings/data-ac
 import { UserReference } from '../../../../core/api/api.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
+import { PropertiesApiService, PropertyDto } from '../../../properties/data-access/properties-api.service';
 
 @Component({
   selector: 'app-contact-edit-page',
@@ -21,6 +22,7 @@ export class ContactEditPageComponent {
   private readonly contactsApi = inject(ContactsApiService);
   private readonly agentsApi = inject(AgentsApiService);
   private readonly organizationApi = inject(OrganizationApiService);
+  private readonly propertiesApi = inject(PropertiesApiService);
   readonly auth = inject(AuthService);
 
   readonly contactId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -28,6 +30,10 @@ export class ContactEditPageComponent {
   readonly agents = signal<UserReference[]>([]);
   readonly sources = signal<LeadSourceDto[]>([]);
   readonly error = signal('');
+  readonly properties = signal<PropertyDto[]>([]);
+  readonly interestSaving = signal(false);
+  selectedProperty = '';
+  interestNote = '';
   form: ContactPayload = this.emptyForm();
 
   constructor() {
@@ -50,6 +56,24 @@ export class ContactEditPageComponent {
     }
     if (this.auth.hasAnyRole(['gerencia', 'administrador'])) this.agentsApi.list().subscribe({ next: ({ results }) => this.agents.set(results), error: () => this.error.set('No se pudieron cargar los asesores.') });
     this.organizationApi.listSources().subscribe({ next: ({ results }) => this.sources.set(results), error: () => this.error.set('No se pudieron cargar las fuentes.') });
+    this.propertiesApi.list().subscribe({ next: ({ results }) => this.properties.set(results), error: () => this.error.set('No se pudieron cargar las propiedades.') });
+  }
+
+  addInterest(): void {
+    if (!this.selectedProperty || this.interestSaving()) return;
+    this.interestSaving.set(true); this.error.set('');
+    this.contactsApi.addInterest(this.contactId, this.selectedProperty, this.interestNote).subscribe({
+      next: (interest) => { this.contact.update(item => item ? { ...item, interests: [...item.interests, interest] } : item); this.selectedProperty = ''; this.interestNote = ''; this.interestSaving.set(false); },
+      error: () => { this.interestSaving.set(false); this.error.set('No se pudo vincular la propiedad. Comprueba que no esté ya vinculada.'); },
+    });
+  }
+  removeInterest(id: string): void {
+    if (this.interestSaving()) return;
+    this.interestSaving.set(true); this.error.set('');
+    this.contactsApi.removeInterest(this.contactId, id).subscribe({
+      next: () => { this.contact.update(item => item ? { ...item, interests: item.interests.filter(interest => interest.id !== id) } : item); this.interestSaving.set(false); },
+      error: () => { this.interestSaving.set(false); this.error.set('No se pudo quitar el interés.'); },
+    });
   }
 
   saveChanges(): void {

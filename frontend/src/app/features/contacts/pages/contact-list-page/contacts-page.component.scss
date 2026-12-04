@@ -248,7 +248,7 @@ h1 {
   width: 100%;
   box-sizing: border-box;
   max-width: none;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.25rem;
 }
@@ -418,38 +418,41 @@ td {
 
 th:nth-child(1),
 td:nth-child(1) {
-  width: 16%;
+  width: 19%;
 }
 
 th:nth-child(2),
 td:nth-child(2) {
-  width: 15%;
+  width: 16%;
 }
 
 th:nth-child(3),
 td:nth-child(3) {
-  width: 11%;
+  width: 13%;
 }
 
 th:nth-child(4),
 td:nth-child(4) {
-  width: 12%;
+  width: 17%;
 }
 
 th:nth-child(5),
 td:nth-child(5) {
-  width: 18%;
+  width: 15%;
 }
 
 th:nth-child(6),
 td:nth-child(6) {
-  width: 13%;
+  width: 7%;
 }
 
 th:nth-child(7),
 td:nth-child(7) {
-  width: 15%;
+  width: 13%;
 }
+
+.contacts-table__note { text-align: center; padding-inline: 5px; }
+.row-action--note { color: #4e3a4c; }
 
 .contacts-table__actions {
   padding-inline: 5px;
@@ -560,6 +563,12 @@ td:nth-child(7) {
   justify-content: flex-end;
   gap: 10px;
 }
+
+.note-dialog { box-sizing: border-box; border: 0; margin: auto; }
+.note-dialog::backdrop { background: #0009; }
+.note-dialog__text { max-height: 50vh; overflow: auto; color: #4e4750; font-size: .9rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-dialog__edit { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; box-sizing: border-box; padding: 0 16px; border: 1px solid #dedee0; border-radius: 8px; background: #fff; color: #4e3a4c; font-size: .85rem; font-weight: 600; text-decoration: none; }
+.note-dialog__edit:hover { border-color: #c89bd2; background: #f7eff6; color: #790069; }
 
 .contact-dialog__backdrop {
   position: fixed;

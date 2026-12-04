@@ -85,19 +85,20 @@
   <!-- TABLA -->
   <div class="table-container">
     <table>
-      <colgroup><col style="width: 38%" /><col style="width: 13%" /><col style="width: 18%" /><col style="width: 16%" /><col style="width: 15%" /></colgroup>
+      <colgroup><col style="width: 32%" /><col style="width: 11%" /><col style="width: 16%" /><col style="width: 14%" /><col style="width: 13%" /><col style="width: 14%" /></colgroup>
       <thead>
         <tr>
           <th>DIRECCIÓN</th>
           <th>TIPO</th>
           <th>PRECIO</th>
           <th>AGENTE</th>
+          <th>ESTATUS</th>
           <th>ACCIÓN</th>
         </tr>
       </thead>
       <tbody>
-        @for (prop of propiedadesPaginadas; track prop.clave) {
-          <tr>
+        @for (prop of propiedadesPaginadas; track prop.id) {
+          <tr [class.row-muted]="prop.estado === 'Borradores' || prop.estado === 'Archivadas'">
             <td>
               @if (prop.imagen) { <img [src]="prop.imagen" [alt]="prop.titulo" loading="lazy" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px; float: left; margin-right: 12px" /> }
               <div class="prop-title"><a [routerLink]="['/app/propiedades', prop.id]">{{ prop.titulo }}</a></div>
@@ -106,9 +107,10 @@
             <td>{{ prop.tipo | displayLabel }}</td>
             <td>{{ prop.precio }}</td>
             <td>{{ prop.agente }}</td>
+            <td><span class="property-status" [attr.data-status]="prop.estado" [class.property-status--muted]="prop.estado === 'Borradores' || prop.estado === 'Archivadas'">{{ statusLabel(prop.estado) }}</span></td>
             <td class="actions">
               <a class="action-icon" [routerLink]="['/app/propiedades', prop.id]" [attr.aria-label]="'Ver propiedad ' + prop.titulo" title="Ver propiedad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg></a>
-              <!-- BOTONES EDITAR Y ELIMINAR -->
+              @if (prop.editable) {
               <button
                 class="action-icon action-icon--edit"
                 type="button"
@@ -117,19 +119,20 @@
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20Z" /></svg>
               </button>
-              <button
+              @if (prop.estado !== 'Archivadas' && prop.estado !== 'Cerradas') { <button
                 class="action-icon action-icon--delete"
                 type="button"
-                aria-label="Eliminar"
+                aria-label="Archivar" title="Archivar"
                 (click)="eliminarPropiedad(prop.id)"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg>
-              </button>
+              </button> }
+              }
             </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="5" style="text-align: center; padding: 20px; color: #777">
+            <td colspan="6" style="text-align: center; padding: 20px; color: #777">
               {{ loading ? 'Cargando propiedades…' : loadError ? 'No se pudo cargar el inventario.' : 'No se encontraron propiedades con esos filtros.' }}
             </td>
           </tr>

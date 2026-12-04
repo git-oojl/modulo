@@ -3,13 +3,7 @@
     <div>
       <h1 id="create-appointment-title">Programar nueva cita</h1>
     </div>
-    <div style="display: flex; gap: 0.75rem;">
-      <button class="btn-secondary" (click)="cancelar()">Cancelar</button>
-      <button class="btn-primary" [disabled]="saving()" (click)="guardarCita()">
-        <mat-icon>save</mat-icon>
-        Guardar Cita
-      </button>
-    </div>
+
   </header>
 
   <article class="card" style="padding: 1.5rem; background: #fff; border-radius: 12px;">
@@ -29,9 +23,16 @@
       </div>
       <div class="form-group"><label for="property">Propiedad</label><select id="property" class="form-control" name="property" [(ngModel)]="form.property"><option value="">Sin propiedad</option>@for (property of properties(); track property.id) { <option [value]="property.id">{{ property.title }}</option> }</select></div>
       <div class="form-group"><label for="endsAt">Fecha y hora de término</label><input id="endsAt" class="form-control" name="endsAt" type="datetime-local" [(ngModel)]="form.ends_at" /></div>
-      @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <div class="form-group"><label for="advisor">Asesor responsable</label><select id="advisor" class="form-control" name="advisor" [(ngModel)]="form.advisor_id"><option value="">Asignarme a mí</option>@for (agent of agents(); track agent.id) { <option [value]="agent.id">{{ agent.display_name }}</option> }</select></div> }
+      @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <div class="form-group"><label for="advisor">Agente responsable</label><select id="advisor" class="form-control" name="advisor" [(ngModel)]="form.advisor_id"><option value="">Asignarme a mí</option>@for (agent of agents(); track agent.id) { <option [value]="agent.id">{{ agent.display_name }}</option> }</select></div> }
       <div class="form-group"><label for="purpose">Propósito</label><select id="purpose" class="form-control" name="purpose" [(ngModel)]="form.purpose"><option value="visita">Visita</option><option value="captacion">Captación</option><option value="cierre">Cierre</option><option value="otro">Otro</option></select></div>
       <div class="form-group"><label for="notes">Notas</label><textarea id="notes" name="notes" [(ngModel)]="form.notes"></textarea></div>
     </form>
   </article>
+      <div class="form-actions">
+      <button class="btn-secondary" (click)="cancelar()">Cancelar</button>
+      <button class="btn-primary" [disabled]="saving()" (click)="guardarCita()">
+        <mat-icon>save</mat-icon>
+        Guardar Cita
+      </button>
+    </div>
 </section>

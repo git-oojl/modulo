@@ -23,8 +23,7 @@ export class MainNavigationComponent {
     { label: 'Propiedades', path: '/app/propiedades', icon: 'home_work' },
     { label: 'Citas', path: '/app/citas', icon: 'calendar_today' },
     { label: 'Cierres', path: '/app/cierres', icon: 'handshake' },
-    { label: 'Asesores', path: '/app/asesores', icon: 'groups' },
-    { label: 'Usuarios', path: '/app/usuarios', icon: 'manage_accounts' },
+    { label: 'Agentes', path: '/app/asesores', icon: 'groups' },
     { label: 'Configuración', path: '/app/configuracion', icon: 'settings' },
     { label: 'Mi perfil', path: '/app/perfil', icon: 'account_circle' },
   ];
@@ -32,8 +31,8 @@ export class MainNavigationComponent {
   get menuItems() {
     const role = this.auth.user()?.role;
     return this.allMenuItems.filter((item) => {
-      if (['Asesores'].includes(item.label)) return role === 'gerencia' || role === 'administrador';
-      if (['Usuarios', 'Configuración'].includes(item.label)) return role === 'administrador';
+      if (item.label === 'Agentes') return role === 'gerencia' || role === 'administrador';
+      if (item.label === 'Configuración') return role === 'administrador';
       return true;
     });
   }
@@ -41,12 +40,11 @@ export class MainNavigationComponent {
   get displayName(): string { return this.auth.user()?.displayName ?? 'Usuario'; }
   get roleLabel(): string { return this.auth.user()?.role ?? 'Sin sesión'; }
 
-  logout(): void {
+  async logout(): Promise<void> {
+    if (!(await this.router.navigate(['/login']))) return;
     this.auth.logout().subscribe({
-      next: () => void this.router.navigate(['/login']),
       error: () => {
         this.auth.clearLocalSession();
-        void this.router.navigate(['/login']);
       },
     });
   }

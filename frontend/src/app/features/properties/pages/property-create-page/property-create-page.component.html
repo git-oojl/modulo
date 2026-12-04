@@ -1,12 +1,11 @@
 <section class="placeholder">
   <h1>Nueva propiedad</h1>
   @if (error()) { <p role="alert">{{ error() }}</p> }
-  <form (ngSubmit)="save()">
+  <form id="property-form" (ngSubmit)="save()">
     <label>Título<input name="title" required [(ngModel)]="form.title" /></label>
-    @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <label>Asesor responsable<select name="advisor" required [(ngModel)]="form.advisor_id"><option value="">Selecciona un asesor</option>@for (agent of agents(); track agent.id) { <option [value]="agent.id">{{ agent.display_name }}</option> }</select></label> }
+    @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <label>Agente responsable<select name="advisor" [(ngModel)]="form.advisor_id"><option value="">Selecciona un agente</option>@for (agent of agents(); track agent.id) { <option [value]="agent.id">{{ agent.display_name }}</option> }</select></label> }
     <label>Tipo<select name="type" [(ngModel)]="form.type"><option value="casa">Casa</option><option value="departamento">Departamento</option><option value="terreno">Terreno</option><option value="oficina">Oficina</option><option value="comercial">Comercial</option><option value="otro">Otro</option></select></label>
     <label>Operación<select name="operation" [(ngModel)]="form.operation"><option value="venta">Venta</option><option value="renta">Renta</option></select></label>
-    <label>Estado<select name="status" [(ngModel)]="form.status"><option value="borrador">Borrador</option><option value="activa">Activa</option><option value="reservada">Reservada</option></select></label>
     <label>Precio<input name="price" required type="number" min="0" [(ngModel)]="form.price" /></label>
     <label>Moneda<input name="currency" required maxlength="3" [(ngModel)]="form.currency" /></label>
     <label>Ciudad<input name="city" required [(ngModel)]="form.city" /></label>
@@ -18,7 +17,7 @@
     <label>Construcción (m²)<input name="area" type="number" min="0" step="0.01" [(ngModel)]="form.area_m2" /></label>
     <label>Terreno (m²)<input name="landArea" type="number" min="0" step="0.01" [(ngModel)]="form.land_area_m2" /></label>
     <label>Descripción<textarea name="description" [(ngModel)]="form.description"></textarea></label>
-    <button type="submit">Guardar propiedad</button>
-    <a routerLink="/app/propiedades">Cancelar</a>
   </form>
+<app-photo-gallery [propertyId]="createdId()" (busyChange)="photoBusy.set($event)"></app-photo-gallery><div class="creation-actions"><a routerLink="/app/propiedades">Cancelar</a><button type="button" class="draft-button" [disabled]="saving() || photoBusy() || createdStatus() === 'activa'" (click)="save(true)">Guardar borrador</button><button type="submit" form="property-form" [disabled]="saving() || photoBusy()">{{ saving() ? 'Guardando…' : 'Guardar propiedad' }}</button></div>
+  @if (leavePrompt()) { <div class="prompt-backdrop"><section class="draft-prompt" role="dialog" aria-modal="true" aria-labelledby="draft-prompt-title" aria-describedby="draft-prompt-description" (keydown.escape)="finishLeaving(false)"><h2 id="draft-prompt-title">{{ createdStatus() === 'activa' ? 'Propiedad guardada' : '¿Guardar como borrador?' }}</h2><p id="draft-prompt-description">{{ createdId() ? 'La propiedad ya se guardó. Puedes reintentar las fotos pendientes antes de salir.' : 'Puedes guardar lo que llevas y terminar la propiedad después.' }}</p>@if (error()) { <p role="alert">{{ error() }}</p> }<div class="prompt-actions"><button type="button" class="prompt-secondary" autofocus [disabled]="saving() || photoBusy()" (click)="finishLeaving(false)">Seguir editando</button><button type="button" class="prompt-secondary" [disabled]="saving() || photoBusy()" (click)="finishLeaving(true)">{{ createdId() ? 'Salir sin fotos pendientes' : 'Descartar' }}</button><button type="button" [disabled]="saving() || photoBusy()" (click)="saveDraftAndLeave()">{{ saving() ? 'Guardando…' : createdStatus() === 'activa' ? 'Guardar fotos y salir' : 'Guardar borrador y salir' }}</button></div></section></div> }
 </section>

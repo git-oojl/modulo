@@ -1,0 +1,22 @@
+:host { display: block; margin: 1.5rem 0; }
+.gallery-editor { padding: 1.5rem; border: 1px solid #eee8ef; border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgb(51 32 56 / 5%); }
+.gallery-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.gallery-header h2 { margin: 0; color: #3b343d; font-size: 1rem; }
+.gallery-header p, .gallery-note { margin: .35rem 0 0; color: #756f78; font-size: .8rem; }
+.add-photos { display: inline-flex; position: relative; align-items: center; justify-content: center; min-height: 40px; padding: 0 1rem; border: 1px solid #ddd2df; border-radius: 8px; color: #4e3a4c; background: #fff; cursor: pointer; font-size: .85rem; font-weight: 600; overflow: hidden; }
+.add-photos:hover { background: #f8f2f7; }.add-photos:focus-within { outline: 2px solid #a92f94; outline-offset: 2px; }
+.add-photos input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; margin-top: 1rem; }
+.photo-card { position: relative; min-width: 0; overflow: hidden; border: 1px solid #eee8ef; border-radius: 9px; background: #f8f7f8; }
+.photo-card > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eee; }
+.photo-top { position: absolute; top: .45rem; left: .45rem; right: .45rem; display: flex; justify-content: space-between; align-items: flex-start; }
+.photo-badge { padding: .25rem .5rem; border-radius: 5px; background: #fff; color: #4e3a4c; font-size: .7rem; font-weight: 600; }
+.icon-button, .move-button, .drag-handle { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: #fff; color: #574d57; cursor: pointer; }
+.icon-button svg, .drag-handle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.trash { color: #a6324b; box-shadow: 0 1px 5px #0002; }.trash:hover { background: #fcebef; }
+.photo-bottom { display: flex; align-items: center; gap: .2rem; padding: .35rem; }.drag-handle { cursor: grab; background: transparent; touch-action: none; }.drag-handle:active { cursor: grabbing; }
+.photo-name { flex: 1; min-width: 0; overflow: hidden; color: #6f6870; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.move-button { background: transparent; font-size: 1.3rem; }.move-button:disabled { opacity: .3; cursor: default; }
+.gallery-empty { grid-column: 1 / -1; display: flex; gap: .8rem; align-items: center; padding: 1rem; border-radius: 8px; background: #f7f4f7; color: #746b75; font-size: .85rem; }.gallery-empty span { font-size: 1.4rem; }.gallery-empty p { margin: 0; }
+.gallery-error { color: #a32136; font-size: .85rem; }.retry { border: 0; background: transparent; color: #790069; text-decoration: underline; cursor: pointer; }
+.cdk-drag-preview { box-sizing: border-box; border-radius: 9px; box-shadow: 0 8px 24px #0003; }.cdk-drag-placeholder { opacity: .25; }.cdk-drop-list-dragging .photo-card:not(.cdk-drag-placeholder) { transition: transform .2s ease; }

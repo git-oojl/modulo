@@ -1,1 +1,10 @@
 @use '../../../../shared/styles/operational-form';
+
+.creation-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; }
+.creation-actions a { margin-right: auto; color: #625b63; text-decoration: none; }
+.placeholder .draft-button, .placeholder .prompt-secondary { border: 1px solid #ded7df; background: #fff; color: #4e3a4c; }
+.prompt-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: rgb(24 16 24 / 55%); }
+.draft-prompt { width: min(100%, 520px); box-sizing: border-box; padding: 1.5rem; border-radius: 14px; background: white; box-shadow: 0 12px 36px #0003; }
+.draft-prompt h2 { margin: 0; font-size: 1.15rem; }.draft-prompt p { color: #716b72; font-size: .9rem; line-height: 1.5; }
+.prompt-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+@media (max-width: 600px) { .creation-actions { align-items: stretch; flex-direction: column-reverse; }.creation-actions a { margin: 0; text-align: center; }.prompt-actions { flex-direction: column; } }

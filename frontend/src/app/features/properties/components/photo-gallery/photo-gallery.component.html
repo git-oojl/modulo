@@ -1,0 +1,14 @@
+<section class="gallery-editor" aria-labelledby="gallery-editor-title">
+  <div class="gallery-header"><div><h2 id="gallery-editor-title">Fotografías</h2><p>Arrastra para ordenar. La primera foto será la portada.</p></div><label class="add-photos">Añadir fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple [disabled]="busy() || disabled" (change)="select($event)" /></label></div>
+  @if (error()) { <p class="gallery-error" role="alert">{{ error() }} @if (propertyId) { <button type="button" class="retry" [disabled]="busy() || disabled" (click)="uploadPending(propertyId)">Reintentar</button> }</p> }
+  @if (busy()) { <p class="gallery-note" role="status">Guardando fotografías…</p> }
+  <div class="photo-grid" cdkDropList cdkDropListOrientation="mixed" [cdkDropListData]="photos()" (cdkDropListDropped)="drop($event)">
+    @for (photo of photos(); track photo.key; let i = $index) {
+      <article class="photo-card" cdkDrag [cdkDragDisabled]="busy() || disabled">
+        <img [src]="photo.url" [alt]="photo.name" />
+        <div class="photo-top"><span class="photo-badge">{{ i === 0 ? 'Portada' : 'Foto ' + (i + 1) }}</span><button class="icon-button trash" type="button" [disabled]="busy() || disabled" (click)="remove(photo)" [attr.aria-label]="'Quitar ' + photo.name" title="Quitar fotografía"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg></button></div>
+        <div class="photo-bottom"><button class="drag-handle" cdkDragHandle type="button" [disabled]="busy() || disabled" aria-label="Arrastrar para ordenar" title="Arrastrar para ordenar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/></svg></button><span class="photo-name" [title]="photo.name">{{ photo.name }}</span><button class="move-button" type="button" [disabled]="busy() || disabled || i === 0" (click)="move(i, i - 1)" [attr.aria-label]="'Mover antes ' + photo.name" title="Mover antes">‹</button><button class="move-button" type="button" [disabled]="busy() || disabled || i === photos().length - 1" (click)="move(i, i + 1)" [attr.aria-label]="'Mover después ' + photo.name" title="Mover después">›</button></div>
+      </article>
+    } @empty { <div class="gallery-empty"><span aria-hidden="true">▧</span><p>Aún no hay fotografías. Añade una o varias para mostrar la propiedad.</p></div> }
+  </div>
+</section>

@@ -12,7 +12,7 @@
       <form #accountForm="ngForm" (ngSubmit)="approve()" class="approval-form">
         <label>Usuario<input name="username" required [(ngModel)]="account.username" autocomplete="off" /></label>
         <label>Contraseña temporal<input name="password" required minlength="12" type="password" [(ngModel)]="account.password" autocomplete="new-password" /></label>
-        <label>Rol<select name="role" [(ngModel)]="account.role"><option value="asesor">Asesor</option><option value="gerencia">Gerencia</option><option value="administrador">Administrador</option></select></label>
+        <label>Rol<select name="role" [(ngModel)]="account.role"><option value="asesor">Agente</option><option value="gerencia">Gerencia</option><option value="administrador">Administrador</option></select></label>
         <div class="row-actions"><button type="submit" [disabled]="accountForm.invalid">Crear usuario y aprobar</button><button type="button" (click)="selected.set(null)">Cancelar</button></div>
       </form>
     </section>

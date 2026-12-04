@@ -39,6 +39,7 @@ backend/.pytype/
 backend/.ruff_cache/
 backend/.tox/
 backend/media/
+backend/private_media/
 backend/staticfiles/
 
 # Local configuration and secrets

@@ -2,15 +2,18 @@ from datetime import timedelta
 
 from django.db.models import Q
 from django.utils import timezone
+from django.db import transaction
 from rest_framework import viewsets
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from core.permissions import is_manager, scoped_appointment_queryset
+from core.permissions import is_manager, scoped_appointment_queryset, scoped_property_queryset
+from properties.models import Property
+from contacts.models import ContactActivity
 
 from .models import Appointment
-from .serializers import AppointmentSerializer, CompleteAppointmentSerializer
+from .serializers import AppointmentResultSerializer, AppointmentSerializer, CompleteAppointmentSerializer
 from .services import complete_appointment
 
 
@@ -39,12 +42,23 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         contact = serializer.validated_data["contact"]
         if not is_manager(self.request.user) and contact.advisor_id != self.request.user.id:
             self.permission_denied(self.request)
+        property = serializer.validated_data.get("property")
+        if property and not scoped_property_queryset(Property.objects.all(), self.request.user).filter(pk=property.pk).exists():
+            self.permission_denied(self.request)
         advisor = serializer.validated_data.get("advisor") if is_manager(self.request.user) else self.request.user
         serializer.save(advisor=advisor or self.request.user, created_by=self.request.user)
 
     def perform_update(self, serializer):
-        if not is_manager(self.request.user) and self.get_object().advisor_id != self.request.user.id:
-            self.permission_denied(self.request)
+        if not is_manager(self.request.user):
+            if self.get_object().advisor_id != self.request.user.id:
+                self.permission_denied(self.request)
+            advisor = serializer.validated_data.get("advisor", self.request.user)
+            contact = serializer.validated_data.get("contact", self.get_object().contact)
+            if advisor != self.request.user or contact.advisor_id != self.request.user.id:
+                self.permission_denied(self.request)
+            property = serializer.validated_data.get("property")
+            if property and not scoped_property_queryset(Property.objects.all(), self.request.user).filter(pk=property.pk).exists():
+                self.permission_denied(self.request)
         serializer.save()
 
     def destroy(self, request, *args, **kwargs):
@@ -66,6 +80,20 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             appointment = complete_appointment(appointment=appointment, actor=request.user, **serializer.validated_data)
         except ValueError as error:
             return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(self.get_serializer(appointment).data)
+
+    @action(detail=True, methods=["post"], url_path="correct-result")
+    def correct_result(self, request, id=None):
+        serializer = AppointmentResultSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            appointment = Appointment.objects.select_for_update().get(pk=self.get_object().pk)
+            result = serializer.validated_data["result"]
+            if result != appointment.result:
+                appointment.result = result
+                appointment.save(update_fields=("result", "updated_at"))
+                content = f"Detalle de la cita actualizado: {result}" if result else "Detalle de la cita eliminado."
+                ContactActivity.objects.create(contact=appointment.contact, type=ContactActivity.Type.APPOINTMENT, content=content, occurred_at=timezone.now(), created_by=request.user)
         return Response(self.get_serializer(appointment).data)
 
     @action(detail=True, methods=["get"])

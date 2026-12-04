@@ -1,9 +1,9 @@
 <main class="admin-page" aria-labelledby="users-title">
   <header class="admin-page__header">
     <div>
-      <h1 id="users-title">Usuarios</h1>
+      <h1 id="users-title">Gestionar cuentas</h1>
     </div>
-    <div class="admin-page__actions">
+    <div class="admin-page__actions"><a class="button button--secondary" routerLink="/app/asesores">Volver a agentes</a>
       <a class="button button--secondary" routerLink="/app/usuarios/solicitudes">Solicitudes de acceso</a>
       <button class="button" type="button" (click)="creating.set(!creating())">{{ creating() ? 'Cancelar' : 'Nuevo usuario' }}</button>
     </div>
@@ -19,7 +19,7 @@
         <label><span>Nombre</span><input name="firstName" autocomplete="given-name" [(ngModel)]="form.first_name" /></label>
         <label><span>Apellidos</span><input name="lastName" autocomplete="family-name" [(ngModel)]="form.last_name" /></label>
         <label><span>Correo</span><input name="email" required type="email" autocomplete="email" [(ngModel)]="form.email" /></label>
-        <label><span>Rol</span><select name="role" [(ngModel)]="form.role"><option value="asesor">Asesor</option><option value="gerencia">Gerencia</option><option value="administrador">Administración</option></select></label>
+        <label><span>Rol</span><select name="role" [(ngModel)]="form.role"><option value="asesor">Agente</option><option value="gerencia">Gerencia</option><option value="administrador">Administración</option></select></label>
         <label><span>Contraseña temporal</span><input name="password" required minlength="12" type="password" autocomplete="new-password" [(ngModel)]="form.password" /></label>
         <div class="form-grid__footer"><button class="button" type="submit">Crear usuario</button></div>
       </form>

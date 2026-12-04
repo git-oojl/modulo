@@ -136,15 +136,6 @@
       <form class="filters" aria-label="Filtros de contactos">
 
         <label class="filters__field">
-          <span>Tipo</span>
-          <select name="contactTypeFilter" [(ngModel)]="selectedContactType">
-            <option value="Todos">Todos</option>
-            @for (type of contactTypes; track type) {
-              <option [value]="type">{{ type | displayLabel }}</option>
-            }
-          </select>
-        </label>
-        <label class="filters__field">
           <span>Estatus</span>
           <select name="contactStatusFilter" [(ngModel)]="selectedContactStatus">
             <option value="Todos">Todos</option>
@@ -189,10 +180,10 @@
               <tr>
                 <th scope="col">Nombre</th>
                 <th scope="col">Teléfono</th>
-                <th scope="col">Tipo</th>
                 <th scope="col">Estatus</th>
                 <th scope="col">Inmueble</th>
                 <th scope="col">Agente</th>
+                <th scope="col" class="contacts-table__note">Nota</th>
                 <th scope="col">Acciones</th>
               </tr>
             </thead>
@@ -201,10 +192,10 @@
                 <tr>
                   <td [title]="contact.name + ' ' + contact.surname">{{ contact.name }} {{ contact.surname }}</td>
                   <td>{{ contact.phone }}</td>
-                  <td>{{ contact.type | displayLabel }}</td>
                   <td>{{ contact.status | displayLabel }}</td>
                   <td>{{ contact.property }}</td>
                   <td>{{ contact.agent }}</td>
+                  <td class="contacts-table__note">@if (contact.notes.trim()) { <button class="row-action row-action--note" type="button" [attr.aria-label]="'Ver nota de ' + contact.name + ' ' + contact.surname" title="Ver nota" (click)="openNote(contact, noteDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7M9 16h7" /></svg></button> } @else { <span title="Sin nota" aria-label="Sin nota">—</span> }</td>
                   <td class="contacts-table__actions">
                     <div class="row-actions">
                       <a
@@ -253,6 +244,12 @@
       </div>
     </div>
   }
+
+  <dialog #noteDialog class="contact-dialog note-dialog" aria-labelledby="contact-note-title" (close)="selectedNote = null">
+    <h2 id="contact-note-title">Nota: {{ selectedNote?.name }} {{ selectedNote?.surname }}</h2>
+    <p class="note-dialog__text">{{ selectedNote?.notes }}</p>
+    <div class="contact-dialog__actions"><a class="note-dialog__edit" [routerLink]="['/app/contactos', selectedNote?.id, 'editar']" (click)="noteDialog.close()">Editar contacto</a><button class="contacts__cancel-button" type="button" autofocus (click)="noteDialog.close()">Cerrar</button></div>
+  </dialog>
 
   @if (contactPendingDelete; as contact) {
     <div class="contact-dialog__backdrop">
