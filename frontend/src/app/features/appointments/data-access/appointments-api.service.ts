@@ -17,7 +17,7 @@ export interface AppointmentDto {
   result: string;
   notes: string;
   contact_detail?: { name: string };
-  property_detail?: { title: string } | null;
+  property_detail?: { id: string; title: string; status: string; media: { id: string; file: string; alt_text: string; is_cover: boolean }[] } | null;
 }
 
 export interface AppointmentPayload {

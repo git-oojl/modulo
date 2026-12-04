@@ -20,6 +20,12 @@ export class AppointmentDetailPageComponent {
   readonly completing = signal(false);
   readonly followUpAt = signal('');
   readonly followUpNote = signal('');
+  readonly imageFailed = signal(false);
+  get coverImage() {
+    const media = this.appointment()?.property_detail?.media ?? [];
+    const images = media.filter((item) => !/\.pdf(?:[?#]|$)/i.test(item.file));
+    return images.find((item) => item.is_cover) ?? images[0] ?? null;
+  }
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('id');
