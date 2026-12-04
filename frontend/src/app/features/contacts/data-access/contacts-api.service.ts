@@ -103,4 +103,7 @@ export class ContactsApiService extends ApiClientService {
   completeFollowUp(id: string, followUpId: string): Observable<FollowUpDto> {
     return this.http.post<FollowUpDto>(`${this.resource}/${id}/follow-ups/${followUpId}/complete/`, {});
   }
+  updateFollowUp(id: string, followUpId: string, payload: { due_at: string; note: string }): Observable<FollowUpDto> {
+    return this.http.patch<FollowUpDto>(`${this.resource}/${id}/follow-ups/${followUpId}/`, payload);
+  }
 }

@@ -46,5 +46,6 @@ export class AppointmentsApiService extends ApiClientService {
   update(id: string, payload: Partial<AppointmentPayload>): Observable<AppointmentDto> { return this.http.patch<AppointmentDto>(`${this.resource}/${id}/`, payload); }
   cancel(id: string): Observable<void> { return this.http.delete<void>(`${this.resource}/${id}/`); }
   complete(id: string, payload: { result: string; next_follow_up_at?: string | null; follow_up_note?: string }): Observable<AppointmentDto> { return this.http.post<AppointmentDto>(`${this.resource}/${id}/complete/`, payload); }
+  correctResult(id: string, result: string): Observable<AppointmentDto> { return this.http.post<AppointmentDto>(`${this.resource}/${id}/correct-result/`, { result }); }
   icsUrl(id: string): string { return `${this.resource}/${id}/ics/`; }
 }

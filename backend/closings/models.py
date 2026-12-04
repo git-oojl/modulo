@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from decimal import Decimal
 
 from core.models import UUIDTimeStampedModel
 
@@ -49,5 +50,5 @@ class CommissionEstimate(UUIDTimeStampedModel):
         if self.percentage is None:
             self.amount = None
         else:
-            self.amount = (self.closing.amount * self.percentage / 100).quantize(self.closing.amount)
+            self.amount = (Decimal(str(self.closing.amount)) * Decimal(str(self.percentage)) / 100).quantize(Decimal("0.01"))
         super().save(*args, **kwargs)

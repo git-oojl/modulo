@@ -28,7 +28,7 @@ class DashboardView(APIView):
         if not (request.user.is_superuser or request.user.role in {"gerencia", "administrador"}):
             follow_ups = follow_ups.filter(assigned_to=request.user)
         properties = scoped_property_queryset(Property.objects.all(), request.user)
-        closings = scoped_closing_queryset(Closing.objects.all(), request.user)
+        closings = scoped_closing_queryset(Closing.objects.filter(trashed_at__isnull=True), request.user)
         is_manager = request.user.is_superuser or request.user.role in {"gerencia", "administrador"}
         if is_manager and (advisor := request.query_params.get("advisor")):
             appointments = appointments.filter(advisor__public_id=advisor)
@@ -62,20 +62,31 @@ class DashboardView(APIView):
         monthly_sales = [
             {"month": f"{year:04d}-{month:02d}", "amount": str(closings.filter(
                 status=Closing.Status.CURRENT, operation="venta", currency="MXN",
-                closed_on__year=year, closed_on__month=month,
+                closed_on__year=year, closed_on__month=month, closed_on__lte=today,
             ).aggregate(value=Sum("amount"))["value"] or Decimal("0"))}
             for year, month in months
         ]
+        current_closings = closings.filter(status=Closing.Status.CURRENT, closed_on__lte=today)
+        money_by_currency = list(current_closings.values("currency").annotate(
+            count=Count("id"),
+            sales=Sum("amount", filter=Q(operation="venta")),
+            rentals=Sum("amount", filter=Q(operation="renta")),
+            pending_commission=Sum("commission__amount", filter=Q(commission__status="pendiente")),
+            reported_commission=Sum("commission__amount", filter=Q(commission__status="reportada_pagada")),
+            uncalculated_commissions=Count("id", filter=Q(commission__amount__isnull=True)),
+        ).order_by("currency"))
         return Response({
             "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("starts_at")[:10]],
             "overdue_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("-starts_at")[:10]],
             "recent_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now).order_by("-starts_at")[:10]],
-            "pending_follow_ups": [{"id": str(item.id), "due_at": item.due_at, "contact": item.contact.name, "assigned_to": item.assigned_to.display_name, "note": item.note} for item in follow_ups.filter(status=FollowUp.Status.PENDING).order_by("due_at")[:10]],
+            "pending_follow_up_count": follow_ups.filter(status=FollowUp.Status.PENDING).count(),
+            "pending_follow_ups": [{"id": str(item.id), "contact_id": str(item.contact_id), "due_at": item.due_at, "contact": item.contact.name, "assigned_to": item.assigned_to.display_name, "note": item.note} for item in follow_ups.filter(status=FollowUp.Status.PENDING).order_by("due_at")[:10]],
             "properties_by_status": list(properties.values("status").annotate(count=Count("id")).order_by("status")),
             "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
             "monthly_sales": monthly_sales,
             "sales_count": closings.filter(status=Closing.Status.CURRENT, operation="venta").count(),
             "sales_goal": {"target": organization.monthly_sales_target if organization else None, "count": goal_closings.filter(status=Closing.Status.CURRENT, operation="venta", closed_on__year=today.year, closed_on__month=today.month, closed_on__lte=today).count(), "scope": "equipo" if is_manager and not request.query_params.get("advisor") else "personal"},
-            "recent_activity": [{"id": str(item.id), "contact": item.contact.name, "type": item.type, "content": item.content, "occurred_at": item.occurred_at} for item in contacts.order_by("-occurred_at")[:10]],
-            "closings": {"count": closings.filter(status=Closing.Status.CURRENT).count(), "amount": closings.filter(status=Closing.Status.CURRENT).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")},
+            "recent_activity": [{"id": str(item.id), "contact_id": str(item.contact_id), "contact": item.contact.name, "type": item.type, "content": item.content, "occurred_at": item.occurred_at} for item in contacts.order_by("-occurred_at")[:10]],
+            "money_by_currency": money_by_currency,
+            "closings": {"count": current_closings.count(), "amount": (current_closings.aggregate(value=Sum("amount"))["value"] or Decimal("0.00")) if len(money_by_currency) <= 1 else None, "currency": money_by_currency[0]["currency"] if len(money_by_currency) == 1 else None},
         })

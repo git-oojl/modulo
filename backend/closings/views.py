@@ -91,7 +91,10 @@ class ClosingViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["patch"])
     def commission(self, request, id=None):
-        commission = self.get_object().commission
+        closing = self.get_object()
+        if closing.status != Closing.Status.CURRENT:
+            return Response({"detail": "No se puede modificar la comisión de un cierre anulado."}, status=status.HTTP_400_BAD_REQUEST)
+        commission = closing.commission
         serializer = CommissionEstimateSerializer(commission, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

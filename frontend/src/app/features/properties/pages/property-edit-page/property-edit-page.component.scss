@@ -1,1 +1,10 @@
 @use '../../../../shared/styles/operational-form';
+
+.media-editor { margin-top: 1.5rem; padding: 1.5rem; background: white; border-radius: 12px; }
+.media-editor h2 { font-size: 1rem; }
+.media-editor p { color: #716b72; font-size: .85rem; }
+.media-editor label { display: grid; gap: .5rem; }
+.media-list { display: grid; gap: .6rem; margin-top: 1rem; }
+.media-item { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .6rem; background: #f8f7f8; border-radius: 8px; }
+.media-item img { width: 64px; height: 48px; object-fit: cover; border-radius: 5px; }
+.media-item button { padding: .45rem .7rem; border: 1px solid #ded8df; border-radius: 7px; background: white; cursor: pointer; }

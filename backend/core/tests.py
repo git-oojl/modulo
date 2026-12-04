@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from appointments.models import Appointment
 from organizations.models import Organization
-from closings.models import Closing
+from closings.models import Closing, CommissionEstimate
 from contacts.models import Contact, ContactActivity
 from properties.models import Property, PropertyMedia
 
@@ -101,6 +101,32 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_financial_totals_separate_currency_status_and_agent(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        def closing(title, agent, currency, operation, amount, percentage, status=Closing.Status.CURRENT, commission_status="pendiente", day=None):
+            prop = Property.objects.create(title=title, type="casa", operation=operation, status="cerrada", price=amount, city="Tijuana", advisor=agent)
+            item = Closing.objects.create(property=prop, contact=contact, advisor=agent, operation=operation, closed_on=day or timezone.localdate(), amount=amount, currency=currency, status=status)
+            CommissionEstimate.objects.create(closing=item, percentage=percentage, status=commission_status)
+        closing("MXN sale", advisor, "MXN", "venta", 1000, 5)
+        closing("MXN rent", advisor, "MXN", "renta", 400, 10, commission_status="reportada_pagada")
+        closing("USD sale", advisor, "USD", "venta", 300, None)
+        closing("Voided", advisor, "USD", "venta", 500, 5, status=Closing.Status.VOID)
+        closing("Other", other, "MXN", "venta", 9000, 5)
+        closing("Future", advisor, "MXN", "venta", 6000, 5, day=timezone.localdate() + timedelta(days=1))
+        client = APIClient()
+        client.force_authenticate(advisor)
+        data = client.get("/api/v1/dashboard/").json()
+        values = {item["currency"]: item for item in data["money_by_currency"]}
+        self.assertEqual(set(values), {"MXN", "USD"})
+        self.assertEqual(float(values["MXN"]["sales"]), 1000)
+        self.assertEqual(float(values["MXN"]["rentals"]), 400)
+        self.assertEqual(float(values["MXN"]["pending_commission"]), 50)
+        self.assertEqual(float(values["MXN"]["reported_commission"]), 40)
+        self.assertEqual(values["USD"]["uncalculated_commissions"], 1)
+        self.assertEqual(data["closings"]["count"], 3)
+
     def test_sales_goal_uses_month_and_advisor_scope(self):
         Organization.objects.create(name="Team", timezone="UTC", monthly_sales_target=5)
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
@@ -182,3 +208,19 @@ class DashboardScopeTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["recent_activity"][0]["contact"], "Contacto")
+
+    def test_contact_activity_and_follow_up_are_reflected_in_dashboard(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        activity = client.post(f"/api/v1/contacts/{contact.id}/activities/", {"type": "llamada", "content": "Llamada realizada", "occurred_at": timezone.now().isoformat()}, format="json")
+        follow_up = client.post(f"/api/v1/contacts/{contact.id}/follow-ups/", {"due_at": timezone.now().isoformat(), "note": "Enviar propuesta"}, format="json")
+        self.assertEqual(activity.status_code, 201)
+        self.assertEqual(follow_up.status_code, 201)
+        data = client.get("/api/v1/dashboard/").json()
+        self.assertEqual(data["recent_activity"][0]["content"], "Llamada realizada")
+        self.assertEqual(data["recent_activity"][0]["contact_id"], str(contact.id))
+        self.assertEqual(data["pending_follow_up_count"], 1)
+        client.post(f"/api/v1/contacts/{contact.id}/follow-ups/{follow_up.data['id']}/complete/")
+        self.assertEqual(client.get("/api/v1/dashboard/").json()["pending_follow_up_count"], 0)

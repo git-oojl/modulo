@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.db import transaction
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -61,7 +62,11 @@ class PropertyViewSet(viewsets.ModelViewSet):
             self.permission_denied(request)
         serializer = PropertyMediaSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(property=property)
+        with transaction.atomic():
+            Property.objects.select_for_update().get(pk=property.pk)
+            if serializer.validated_data.get("is_cover"):
+                property.media.filter(is_cover=True).update(is_cover=False)
+            serializer.save(property=property)
         return Response(serializer.data, status=201)
 
     @action(detail=True, methods=["patch", "delete"], url_path="media/(?P<media_id>[^/.]+)")
@@ -80,7 +85,11 @@ class PropertyViewSet(viewsets.ModelViewSet):
             return Response(status=status.HTTP_204_NO_CONTENT)
         serializer = PropertyMediaSerializer(media, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        with transaction.atomic():
+            Property.objects.select_for_update().get(pk=property.pk)
+            if serializer.validated_data.get("is_cover"):
+                property.media.exclude(pk=media.pk).filter(is_cover=True).update(is_cover=False)
+            serializer.save()
         return Response(serializer.data)
 
 

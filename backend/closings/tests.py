@@ -87,3 +87,10 @@ class ClosingServiceTests(TestCase):
         self.assertEqual(closing.status, Closing.Status.VOID)
         self.property.refresh_from_db()
         self.assertEqual(self.property.status, Property.Status.CLOSED)
+
+    def test_void_commission_cannot_be_modified(self):
+        closing = register_closing(data={"property": self.property, "contact": self.contact, "advisor": self.advisor, "operation": "venta", "closed_on": date.today(), "amount": Decimal("100.00"), "currency": "MXN", "commission": {}}, actor=self.manager)
+        void_closing(closing=closing, actor=self.manager)
+        client = APIClient()
+        client.force_authenticate(self.manager)
+        self.assertEqual(client.patch(f"/api/v1/closings/{closing.id}/commission/", {"percentage": "5"}, format="json").status_code, 400)

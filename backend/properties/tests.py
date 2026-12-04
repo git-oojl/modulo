@@ -1,6 +1,8 @@
 from decimal import Decimal
+from tempfile import TemporaryDirectory
 
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -60,3 +62,17 @@ class PublicCatalogueTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.property.refresh_from_db()
         self.assertEqual(self.property.advisor, self.advisor)
+
+    def test_media_cover_can_be_changed_by_owner(self):
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        with TemporaryDirectory() as directory, self.settings(MEDIA_ROOT=directory):
+            url = f"/api/v1/properties/{self.property.id}/media/"
+            first = client.post(url, {"file": SimpleUploadedFile("first.jpg", b"image", content_type="image/jpeg"), "is_cover": True}, format="multipart")
+            second = client.post(url, {"file": SimpleUploadedFile("second.jpg", b"image", content_type="image/jpeg")}, format="multipart")
+            self.assertEqual(first.status_code, 201)
+            self.assertEqual(second.status_code, 201)
+            self.assertEqual(client.patch(f"{url}{second.json()['id']}/", {"is_cover": True}, format="json").status_code, 200)
+            self.assertEqual(list(self.property.media.filter(is_cover=True).values_list("id", flat=True)), [self.property.media.get(id=second.json()["id"]).id])
+            pdf = client.post(url, {"file": SimpleUploadedFile("document.pdf", b"pdf", content_type="application/pdf"), "is_cover": True}, format="multipart")
+            self.assertEqual(pdf.status_code, 400)

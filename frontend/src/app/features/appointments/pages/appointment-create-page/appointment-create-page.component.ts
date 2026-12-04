@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AppointmentsApiService } from '../../data-access/appointments-api.service';
 import { ContactsApiService, ContactDto } from '../../../contacts/data-access/contacts-api.service';
 import { PropertiesApiService, PropertyDto } from '../../../properties/data-access/properties-api.service';
@@ -23,6 +23,7 @@ export class AppointmentCreatePageComponent {
   private readonly contactsApi = inject(ContactsApiService);
   private readonly propertiesApi = inject(PropertiesApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly agentsApi = inject(AgentsApiService);
   readonly auth = inject(AuthService);
   readonly agents = signal<UserReference[]>([]);
@@ -32,6 +33,7 @@ export class AppointmentCreatePageComponent {
   readonly error = signal('');
   form = { contact: '', property: '', advisor_id: '', starts_at: '', ends_at: '', purpose: 'visita' as const, notes: '' };
   constructor() {
+    this.form.contact = this.route.snapshot.queryParamMap.get('contact') ?? '';
     this.contactsApi.list().subscribe({ next: ({ results }) => this.contacts.set(results), error: () => this.error.set('No se pudieron cargar los contactos.') });
     this.propertiesApi.list({ status: 'activa' }).subscribe({ next: ({ results }) => this.properties.set(results), error: () => this.error.set('No se pudieron cargar las propiedades.') });
     if (this.auth.hasAnyRole(['gerencia', 'administrador'])) this.agentsApi.list().subscribe({ next: ({ results }) => this.agents.set(results), error: () => this.error.set('No se pudieron cargar los asesores.') });

@@ -21,6 +21,8 @@ export class AppointmentDetailPageComponent {
   readonly followUpAt = signal('');
   readonly followUpNote = signal('');
   readonly imageFailed = signal(false);
+  readonly editingResult = signal(false);
+  readonly correctedResult = signal('');
   get coverImage() {
     const media = this.appointment()?.property_detail?.media ?? [];
     const images = media.filter((item) => !/\.pdf(?:[?#]|$)/i.test(item.file));
@@ -40,5 +42,11 @@ export class AppointmentDetailPageComponent {
       next: (updated) => { this.appointment.set(updated); this.completing.set(false); },
       error: () => { this.error.set('No se pudo completar la cita.'); this.completing.set(false); },
     });
+  }
+  correctResult(): void {
+    const appointment = this.appointment(); const result = this.correctedResult().trim();
+    if (!appointment || !result || this.completing()) return;
+    this.completing.set(true); this.error.set('');
+    this.api.correctResult(appointment.id, result).subscribe({ next: updated => { this.appointment.set(updated); this.editingResult.set(false); this.completing.set(false); }, error: () => { this.error.set('No se pudo corregir el resultado.'); this.completing.set(false); } });
   }
 }

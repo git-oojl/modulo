@@ -20,6 +20,12 @@ class PropertyMediaSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Solo se permiten imágenes JPEG, PNG, WEBP o archivos PDF.")
         return value
 
+    def validate(self, attrs):
+        file = attrs.get("file", getattr(self.instance, "file", None))
+        if attrs.get("is_cover", getattr(self.instance, "is_cover", False)) and file and file.name.lower().endswith(".pdf"):
+            raise serializers.ValidationError({"is_cover": "La portada debe ser una imagen."})
+        return attrs
+
 
 class PropertySerializer(serializers.ModelSerializer):
     advisor = UserReferenceSerializer(read_only=True)

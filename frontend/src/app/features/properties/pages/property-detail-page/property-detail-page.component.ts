@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PropertyDto, PropertiesApiService } from '../../data-access/properties-api.service';
 import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { formatMoney, formatNumber } from '../../../../shared/formatting/format-number';
+import { AuthService } from '../../../../core/auth/auth.service';
 @Component({
   selector: 'app-property-detail-page',
   imports: [RouterLink, DisplayLabelPipe],
@@ -13,6 +14,7 @@ import { formatMoney, formatNumber } from '../../../../shared/formatting/format-
 export class PropertyDetailPageComponent {
   private readonly api = inject(PropertiesApiService);
   private readonly route = inject(ActivatedRoute);
+  readonly auth = inject(AuthService);
   readonly property = signal<PropertyDto | null>(null);
   readonly error = signal('');
   readonly selectedPhoto = signal(0);

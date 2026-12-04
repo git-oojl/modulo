@@ -64,3 +64,24 @@ class AppointmentServiceTests(TestCase):
         self.appointment.result = "Visita realizada"
         self.appointment.save(update_fields=("status", "result"))
         self.assertEqual(client.delete(f"/api/v1/appointments/{self.appointment.id}/").status_code, 400)
+        self.assertEqual(client.patch(f"/api/v1/appointments/{self.appointment.id}/", {"status": "programada"}, format="json").status_code, 400)
+
+    def test_correct_result_preserves_history(self):
+        complete_appointment(appointment=self.appointment, actor=self.advisor, result="Visita inicial")
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        response = client.post(f"/api/v1/appointments/{self.appointment.id}/correct-result/", {"result": "Visita corregida"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.result, "Visita corregida")
+        self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Visita inicial").exists())
+        self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Resultado corregido: Visita corregida").exists())
+
+    def test_agent_cannot_reassign_appointment_to_other_contact_or_agent(self):
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        other_contact = Contact.objects.create(name="Other", phone="5550000001", advisor=other)
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        url = f"/api/v1/appointments/{self.appointment.id}/"
+        self.assertEqual(client.patch(url, {"advisor_id": str(other.public_id)}, format="json").status_code, 403)
+        self.assertEqual(client.patch(url, {"contact": str(other_contact.id)}, format="json").status_code, 403)
