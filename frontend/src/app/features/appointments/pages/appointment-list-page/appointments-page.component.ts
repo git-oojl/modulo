@@ -25,7 +25,7 @@ export class AppointmentsPageComponent {
   constructor() { this.load(); }
   load(): void {
     this.loading = true; this.loadError = '';
-    this.api.list().subscribe({ next: ({ results }) => { this.citas = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar las citas.'; this.changeDetector.markForCheck(); } });
+    this.api.list().subscribe({ next: ({ results }) => { this.citas = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.currentPage = Math.min(this.currentPage, this.totalPages); this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar las citas.'; this.changeDetector.markForCheck(); } });
   }
 
   limpiarFiltros() {

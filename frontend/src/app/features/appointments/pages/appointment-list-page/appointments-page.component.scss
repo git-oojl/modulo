@@ -1,4 +1,5 @@
 @use '../../../../shared/styles/list-filters' as listFilters;
+@use '../../../../shared/styles/table-pagination' as pagination;
 
 /* Estilos generales de la página de Citas */
 :host {
@@ -164,30 +165,7 @@
   }
 }
 
-.pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px;
-  border-top: 1px solid var(--border-color);
-
-  .pagination-info { color: var(--text-muted); font-size: 0.85rem; }
-  .pagination-controls { display: flex; align-items: center; gap: 0.5rem; }
-  .page-btn {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--text-muted);
-    padding: 0.4rem 0.8rem;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: 'Poppins', sans-serif;
-    font-size: 0.85rem;
-
-    &:hover:not(:disabled) { background: #f0f0f0; }
-    &.active { background: var(--primary-color); color: white; }
-    &:disabled { opacity: 0.5; cursor: not-allowed; }
-  }
-}
+@include pagination.styles;
 
 /* ==========================================
    ESTILOS DEL MODAL FLOTANTE (Idéntico a Propiedades)

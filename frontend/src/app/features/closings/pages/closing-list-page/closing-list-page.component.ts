@@ -35,7 +35,7 @@ export class ClosingListPageComponent {
   constructor() { this.load(); }
   load(): void {
     this.loading = true; this.loadError = '';
-    this.api.list(this.showTrash ? { trash: '1' } : {}).subscribe({ next: ({ results }) => { this.cierres = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; this.changeDetector.markForCheck(); } });
+    this.api.list(this.showTrash ? { trash: '1' } : {}).subscribe({ next: ({ results }) => { this.cierres = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.currentPage = Math.min(this.currentPage, this.totalPages); this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; this.changeDetector.markForCheck(); } });
   }
 
   limpiarFiltros() {
