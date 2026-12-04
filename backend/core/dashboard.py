@@ -50,12 +50,22 @@ class DashboardView(APIView):
             .annotate(day=TruncDate("starts_at"))
             .values("day").annotate(count=Count("id"))
         }
+        months = [(today.year + (today.month - 1 - offset) // 12, (today.month - 1 - offset) % 12 + 1) for offset in range(5, -1, -1)]
+        monthly_sales = [
+            {"month": f"{year:04d}-{month:02d}", "amount": str(closings.filter(
+                status=Closing.Status.CURRENT, operation="venta", currency="MXN",
+                closed_on__year=year, closed_on__month=month,
+            ).aggregate(value=Sum("amount"))["value"] or Decimal("0"))}
+            for year, month in months
+        ]
         return Response({
             "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("starts_at")[:10]],
             "overdue_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("-starts_at")[:10]],
+            "recent_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now).order_by("-starts_at")[:10]],
             "pending_follow_ups": [{"id": str(item.id), "due_at": item.due_at, "contact": item.contact.name, "assigned_to": item.assigned_to.display_name, "note": item.note} for item in follow_ups.filter(status=FollowUp.Status.PENDING).order_by("due_at")[:10]],
             "properties_by_status": list(properties.values("status").annotate(count=Count("id")).order_by("status")),
             "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
+            "monthly_sales": monthly_sales,
             "recent_activity": [{"id": str(item.id), "contact": item.contact.name, "type": item.type, "content": item.content, "occurred_at": item.occurred_at} for item in contacts.order_by("-occurred_at")[:10]],
             "closings": {"count": closings.filter(status=Closing.Status.CURRENT).count(), "amount": closings.filter(status=Closing.Status.CURRENT).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")},
         })

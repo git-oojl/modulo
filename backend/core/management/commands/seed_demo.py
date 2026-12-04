@@ -2,6 +2,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 import json
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
@@ -46,7 +47,8 @@ class Command(BaseCommand):
         self.seed_relationships(contacts, properties, users, reference_day)
         self.seed_appointments(contacts, properties, users, sources, reference_day)
         self.seed_closings(contacts, properties, users, reference_day)
-        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties) + photographed_count} propiedades y {len(contacts)} contactos."))
+        historical_count = self.seed_dashboard_examples(contacts, users, sources, reference_day)
+        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties) + photographed_count + historical_count} propiedades y {len(contacts)} contactos."))
         self.stdout.write("Contraseña de todas las cuentas demo: DemoPassword123!")
         self.stdout.write("Accesos: admin.demo, gerencia.demo, camila.ramos, diego.mendoza, sofia.soto y mateo.ruiz.")
 
@@ -231,6 +233,40 @@ class Command(BaseCommand):
             property.status = Property.Status.CLOSED
             property.is_public = False
             property.save(update_fields=("status", "is_public", "updated_at"))
+
+    def seed_dashboard_examples(self, contacts, users, sources, reference_day):
+        advisors = ("camila.ramos", "diego.mendoza", "sofia.soto", "mateo.ruiz")
+        contact_keys = ("andrea-vega", "bruno-castro", "carla-lopez", "hector-solis", "gabriela-ruiz", "ines-bernal")
+        neighborhoods = ("Cacho", "Zona Río", "Otay", "La Mesa", "Santa Fe", "Playas de Tijuana")
+        for index, neighborhood in enumerate(neighborhoods):
+            advisor = users[advisors[index % len(advisors)]]
+            contact = contacts[contact_keys[index]]
+            title = f"Casa en {neighborhood}, Tijuana (operación histórica)"
+            property, _ = Property.objects.get_or_create(title=title, advisor=advisor, defaults={
+                "type": "casa", "operation": "venta", "status": Property.Status.ACTIVE,
+                "price": Decimal(2200000 + index * 475000), "currency": "MXN",
+                "city": "Tijuana", "state": "Baja California", "neighborhood": neighborhood,
+            })
+            if not Closing.objects.filter(property=property, status=Closing.Status.CURRENT).exists():
+                month_index = reference_day.year * 12 + reference_day.month - 1 - index
+                year, month = divmod(month_index, 12)
+                closed_on = reference_day.replace(year=year, month=month + 1, day=min(reference_day.day, 10))
+                register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación histórica de muestra.", "commission": {"percentage": Decimal("5")}}, actor=users["gerencia.demo"])
+        available_properties = list(Property.objects.filter(status=Property.Status.ACTIVE).order_by("title"))
+        for index in range(18):
+            advisor = users[advisors[index % len(advisors)]]
+            contact = contacts[contact_keys[index % len(contact_keys)]]
+            note = f"Visita de seguimiento {index + 1}."
+            offset = index - 10
+            Appointment.objects.get_or_create(contact=contact, notes=note, defaults={
+                "advisor": advisor, "source": sources["recomendacion"], "purpose": Appointment.Purpose.VISIT,
+                "property": available_properties[index % len(available_properties)] if available_properties else None,
+                "status": Appointment.Status.COMPLETED if offset < 0 else Appointment.Status.SCHEDULED,
+                "starts_at": timezone.make_aware(datetime.combine(reference_day + timedelta(days=offset), time(11)), ZoneInfo("America/Tijuana")),
+                "ends_at": timezone.make_aware(datetime.combine(reference_day + timedelta(days=offset), time(12)), ZoneInfo("America/Tijuana")),
+                "result": "Visita realizada." if offset < 0 else "", "created_by": users["gerencia.demo"],
+            })
+        return len(neighborhoods)
 
     @staticmethod
     def moment(reference_day, offset, hour):

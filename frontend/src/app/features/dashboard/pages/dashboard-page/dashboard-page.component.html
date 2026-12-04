@@ -3,33 +3,19 @@
   @if (loading()) { <p role="status">Cargando resumen…</p> }
   @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load()">Reintentar</button></p> }
   @if (dashboard(); as summary) {
-    <div class="grid-main"><div class="col-left">
+    <div class="dashboard-visuals">
       <article class="card"><div class="card-header"><h2>Inventario activo</h2><a routerLink="/app/propiedades">Ver propiedades →</a></div><div class="inventory-summary"><div><p class="big-number">{{ propertyCount('activa') }} <span>propiedades</span></p><p class="chart-note">de {{ totalProperties }} en inventario</p></div><div class="inventory-ring" [style.background]="'conic-gradient(#a92f94 ' + activePercentage + '%, #e1bee7 0)'" [attr.aria-label]="activePercentage + '% del inventario está activo'"><span>{{ activePercentage }}%</span></div></div></article>
+      <article class="card sales-card"><div class="card-header"><h2>Ventas por mes</h2><a routerLink="/app/cierres">Ver cierres →</a></div><p class="chart-note">Monto de cierres vigentes de venta en MXN · últimos 6 meses</p><div class="sales-chart">@for (month of summary.monthly_sales; track month.month) { <div class="sales-column" [attr.aria-label]="monthLabel(month.month) + ': ' + money(month.amount) + ' MXN'"><div class="sales-value">{{ money(month.amount) }}</div><div class="sales-track"><div class="sales-bar" [style.height.%]="+month.amount / salesMaximum * 100"></div></div><span>{{ monthLabel(month.month) }}</span></div> }</div></article>
+    </div>
+    <div class="grid-main"><div class="col-left">
       <article class="card"><div class="card-header"><h2>Próximas citas</h2><a routerLink="/app/citas">Ver todas →</a></div><div class="card-body list-body">@for (cita of summary.upcoming_appointments; track cita.id) { <a class="list-item" [routerLink]="['/app/citas', cita.id]"><div class="date-badge"><span class="month">{{ cita.starts_at | date: 'MMM' }}</span><span class="day">{{ cita.starts_at | date: 'dd' }}</span></div><div class="list-info"><h4>{{ cita.contact }}</h4><p>{{ cita.property || 'Sin propiedad' }}</p></div><div class="time-badge">{{ cita.starts_at | date: 'shortTime' }}</div></a> } @empty { <p>No hay citas próximas.</p> }</div></article>
-      @if (summary.overdue_appointments.length) { <article class="card"><div class="card-header"><h2>Citas pendientes de actualizar</h2><a routerLink="/app/citas">Ver citas →</a></div><div class="card-body list-body">@for (cita of summary.overdue_appointments; track cita.id) { <a class="list-item" [routerLink]="['/app/citas', cita.id]"><div class="date-badge"><span class="month">{{ cita.starts_at | date: 'MMM' }}</span><span class="day">{{ cita.starts_at | date: 'dd' }}</span></div><div class="list-info"><h4>{{ cita.contact }}</h4><p>{{ cita.property || 'Sin propiedad' }}</p></div><div class="list-date">{{ cita.starts_at | date: 'shortTime' }}</div></a> }</div></article> }
+      @if (summary.recent_appointments.length) { <article class="card"><div class="card-header"><h2>Citas recientes</h2><a routerLink="/app/citas">Ver citas →</a></div><div class="card-body list-body">@for (cita of summary.recent_appointments; track cita.id) { <a class="list-item" [routerLink]="['/app/citas', cita.id]"><div class="date-badge"><span class="month">{{ cita.starts_at | date: 'MMM' }}</span><span class="day">{{ cita.starts_at | date: 'dd' }}</span></div><div class="list-info"><h4>{{ cita.contact }}</h4><p>{{ cita.property || 'Sin propiedad' }}</p></div><div class="list-date">{{ cita.starts_at | date: 'shortTime' }}</div></a> }</div></article> }
       <article class="card"><div class="card-header"><h2>Actividad reciente</h2><a routerLink="/app/contactos">Ver contactos →</a></div><div class="card-body list-body">@for (actividad of summary.recent_activity; track actividad.id) { <div class="list-item"><div class="icon-box">•</div><div class="list-info"><h4>{{ actividad.content }}</h4><p>{{ actividad.contact }}</p></div><div class="list-date">{{ actividad.occurred_at | date: 'shortDate' }}</div></div> } @empty { <p>No hay actividad reciente.</p> }</div></article>
     </div><div class="col-right">
       <article class="card"><div class="card-header"><h2>Seguimientos pendientes</h2><a routerLink="/app/contactos">Ver contactos →</a></div><div class="card-body list-body">@for (followup of summary.pending_follow_ups; track followup.id) { <div class="list-item"><div class="list-info"><h4>{{ followup.contact }}</h4><p>{{ followup.note || 'Seguimiento pendiente' }}</p></div><div class="list-date">{{ followup.due_at | date: 'shortDate' }}</div></div> } @empty { <p>No hay seguimientos pendientes.</p> }</div></article>
       <article class="card"><div class="card-header"><h2>Cierres</h2><a routerLink="/app/cierres">Ver cierres →</a></div><div class="card-body"><p class="big-number">{{ summary.closings.count }} <span>cierres vigentes</span></p></div></article>
-      <article class="card card-stats">
-        <div class="card-header"><h2>Estadísticas</h2><a routerLink="/app/citas">Ver citas →</a></div>
-        <div class="card-body">
-          <p class="chart-note">Citas por fecha · últimos 7 días y los 7 días anteriores</p>
-          <div class="bar-chart" aria-label="Citas por fecha, comparadas con la semana anterior">
-            <div class="y-axis" aria-hidden="true"><span>{{ chartMaximum }}</span><span>{{ chartMaximum * 2 / 3 | number:'1.0-1' }}</span><span>{{ chartMaximum / 3 | number:'1.0-1' }}</span><span>0</span></div>
-            <div class="bars">
-              @for (day of summary.appointment_trends; track day.date) {
-                <div class="bar-group" [attr.aria-label]="chartDate(day.date) + ': ' + day.count + ' citas; semana anterior: ' + day.previous_count" [title]="chartDate(day.date) + ': ' + day.count + ' citas; semana anterior: ' + day.previous_count">
-                  <div class="bar-pair"><div class="bar light" [style.height.%]="day.count / chartMaximum * 100"></div><div class="bar dark" [style.height.%]="day.previous_count / chartMaximum * 100"></div></div>
-                  <span>{{ chartDate(day.date) }}</span>
-                </div>
-              }
-            </div>
-          </div>
-          <div class="legend"><span><span class="dot light"></span> Últimos 7 días</span><span><span class="dot dark"></span> 7 días anteriores</span></div>
-        </div>
-      </article>
+
     </div></div>
-    <article class="card operations-card"><div class="card-header"><h2>Estado del inventario</h2><a routerLink="/app/propiedades">Ver inventario →</a></div><div class="inventory-bars">@for (status of [{key:'borrador',label:'Borradores'},{key:'activa',label:'Activas'},{key:'reservada',label:'Reservadas'},{key:'cerrada',label:'Cerradas'},{key:'archivada',label:'Archivadas'}]; track status.key) { <div class="inventory-bar-row"><span>{{ status.label }}</span><div class="inventory-bar-track"><div [style.width.%]="totalProperties ? propertyCount(status.key) / totalProperties * 100 : 0"></div></div><strong>{{ propertyCount(status.key) }}</strong></div> }</div></article>
+    <article class="card operations-card"><div class="card-header"><h2>Estado del inventario</h2><a routerLink="/app/propiedades">Ver inventario →</a></div><div class="operations-grid">@for (status of [{key:'borrador',label:'Borradores'},{key:'activa',label:'Activas'},{key:'reservada',label:'Reservadas'},{key:'cerrada',label:'Cerradas'},{key:'archivada',label:'Archivadas'}]; track status.key) { <div class="op-item"><div class="op-info"><h4>{{ status.label }}</h4><p><strong>{{ propertyCount(status.key) }}</strong></p></div></div> }</div></article>
   }
 </section>

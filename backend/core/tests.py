@@ -31,16 +31,16 @@ class DemoSeedTests(TestCase):
 
         photographed.refresh_from_db()
         self.assertEqual(photographed.price, 1234567)
-        self.assertEqual(Property.objects.count(), 40)
+        self.assertEqual(Property.objects.count(), 46)
         self.assertFalse(Property.objects.filter(title__startswith="DEMO · ").exists())
         self.assertEqual(Contact.objects.count(), 12)
         self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 28)
         self.assertEqual(PropertyMedia.objects.count(), 148)
         self.assertEqual(Property.objects.filter(media__isnull=False).distinct().count(), 28)
         self.assertFalse(PropertyMedia.objects.filter(file__endswith=".svg").exists())
-        self.assertEqual(Closing.objects.count(), 2)
-        self.assertEqual(Closing.objects.filter(status=Closing.Status.CURRENT).count(), 1)
-        self.assertEqual(Property.objects.filter(status=Property.Status.CLOSED).count(), 2)
+        self.assertEqual(Closing.objects.count(), 8)
+        self.assertEqual(Closing.objects.filter(status=Closing.Status.CURRENT).count(), 7)
+        self.assertEqual(Property.objects.filter(status=Property.Status.CLOSED).count(), 8)
         self.assertGreater(Property.objects.filter(city="Tijuana").count(), 12)
         self.assertEqual(Property.objects.filter(city="Mexicali").count(), 5)
         self.assertEqual(Property.objects.filter(city="Playas de Rosarito").count(), 2)
@@ -55,7 +55,7 @@ class DemoSeedTests(TestCase):
 
         property.refresh_from_db()
         self.assertEqual(property.title, "Casa contemporánea en Cacho, Tijuana")
-        self.assertEqual(Property.objects.count(), 40)
+        self.assertEqual(Property.objects.count(), 46)
 
     def test_archive_title_update_preserves_listing(self):
         call_command("seed_demo", verbosity=0)
@@ -71,7 +71,7 @@ class DemoSeedTests(TestCase):
         self.assertEqual(property.title, "Casa en Bulevar Valparaíso, Santa Fe, Tijuana")
         self.assertEqual(property.pk, old_id)
         self.assertEqual(set(property.media.values_list("pk", flat=True)), old_media)
-        self.assertEqual(Property.objects.count(), 40)
+        self.assertEqual(Property.objects.count(), 46)
 
     def test_seed_preserves_user_media(self):
         call_command("seed_demo", verbosity=0)
@@ -91,6 +91,18 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_monthly_sales_include_only_current_mxn_sales(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        property = Property.objects.create(title="Property", type="casa", operation="venta", status="cerrada", price=1000, city="Tijuana", advisor=advisor)
+        Closing.objects.create(property=property, contact=contact, advisor=advisor, operation="venta", closed_on=timezone.localdate(), amount=1000, currency="MXN", status=Closing.Status.CURRENT)
+        Closing.objects.create(property=property, contact=contact, advisor=advisor, operation="venta", closed_on=timezone.localdate(), amount=9000, currency="USD", status=Closing.Status.VOID)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        sales = client.get("/api/v1/dashboard/").json()["monthly_sales"]
+        self.assertEqual(len(sales), 6)
+        self.assertEqual(float(sales[-1]["amount"]), 1000)
+
     def test_dashboard_separates_upcoming_and_overdue(self):
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
         contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)

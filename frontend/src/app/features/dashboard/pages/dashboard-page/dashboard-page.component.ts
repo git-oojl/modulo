@@ -43,5 +43,8 @@ export class DashboardPageComponent {
   get totalProperties(): number { return this.dashboard()?.properties_by_status.reduce((total, item) => total + item.count, 0) ?? 0; }
   get activePercentage(): number { return this.totalProperties ? Math.round(100 * this.propertyCount('activa') / this.totalProperties) : 0; }
   get chartMaximum(): number { return Math.max(1, ...(this.dashboard()?.appointment_trends ?? []).flatMap((day) => [day.count, day.previous_count])); }
+  get salesMaximum(): number { return Math.max(1, ...(this.dashboard()?.monthly_sales ?? []).map((month) => Number(month.amount))); }
+  monthLabel(month: string): string { return new Date(month + '-15T12:00:00').toLocaleDateString('es-MX', { month: 'short', year: '2-digit' }); }
+  money(value: string | number): string { return '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Number(value)); }
   chartDate(date: string): string { return new Date(`${date}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', weekday: 'short' }).replace('.', ''); }
 }
