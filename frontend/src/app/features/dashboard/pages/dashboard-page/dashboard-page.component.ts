@@ -40,4 +40,7 @@ export class DashboardPageComponent {
     }, error: () => { this.loading.set(false); this.error.set('No se pudo cargar el resumen. Comprueba tu conexión.'); } });
   }
   propertyCount(status: string): number { return this.dashboard()?.properties_by_status.find((item) => item.status === status)?.count ?? 0; }
+  get totalProperties(): number { return this.dashboard()?.properties_by_status.reduce((total, item) => total + item.count, 0) ?? 0; }
+  get activePercentage(): number { return this.totalProperties ? Math.round(100 * this.propertyCount('activa') / this.totalProperties) : 0; }
+  get chartMaximum(): number { return Math.max(1, ...(this.dashboard()?.appointment_trends ?? []).flatMap((day) => [day.count, day.previous_count])); }
 }

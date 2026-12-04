@@ -1,4 +1,5 @@
 from tempfile import TemporaryDirectory
+from datetime import timedelta
 
 from django.core.management import call_command
 from django.core.files.base import ContentFile
@@ -7,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from appointments.models import Appointment
 from closings.models import Closing
 from contacts.models import Contact, ContactActivity
 from properties.models import Property, PropertyMedia
@@ -67,6 +69,24 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_appointment_chart_is_scoped_and_fills_empty_days(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        other_contact = Contact.objects.create(name="Other", phone="5550000001", advisor=other)
+        now = timezone.now()
+        Appointment.objects.create(contact=contact, advisor=advisor, starts_at=now)
+        Appointment.objects.create(contact=contact, advisor=advisor, starts_at=now - timedelta(days=7))
+        Appointment.objects.create(contact=other_contact, advisor=other, starts_at=now)
+        client = APIClient()
+        client.force_authenticate(advisor)
+
+        trends = client.get("/api/v1/dashboard/").json()["appointment_trends"]
+
+        self.assertEqual(len(trends), 7)
+        self.assertEqual(trends[-1], {"date": timezone.localdate(now).isoformat(), "count": 1, "previous_count": 1})
+        self.assertTrue(all(day["count"] == day["previous_count"] == 0 for day in trends[:-1]))
+
     def test_advisor_dashboard_activity(self):
         advisor = User.objects.create_user(username="asesor", role=User.Role.ADVISOR)
         contact = Contact.objects.create(name="Contacto", phone="5550000000", advisor=advisor)

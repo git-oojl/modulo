@@ -23,6 +23,15 @@ class SessionAuthenticationTests(TestCase):
         self.assertEqual(response.json()["id"], str(user.public_id))
         self.assertNotIn("password", response.json())
 
+    def test_admin_user_list_returns_users(self):
+        admin = User.objects.create_user(username="admin", role=User.Role.ADMIN)
+        User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        client = APIClient()
+        client.force_authenticate(admin)
+        response = client.get("/api/v1/users/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({user["username"] for user in response.json()["results"]}, {"admin", "advisor"})
+
 
 class AccessRequestTests(TestCase):
     def test_access_request_approval(self):

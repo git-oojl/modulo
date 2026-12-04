@@ -11,7 +11,7 @@
     </div>
   </header>
 
-  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (error()) { <p class="alert" role="alert">{{ error() }} <button type="button" (click)="load()">Reintentar</button></p> }
 
   @if (creating()) {
     <section class="panel" aria-labelledby="new-user-title">
@@ -29,9 +29,9 @@
   }
 
   <section class="panel panel--table" aria-labelledby="directory-title">
-    <div class="panel__heading"><h2 id="directory-title">Directorio</h2><p>{{ users().length }} usuario(s) registrado(s)</p></div>
+    <div class="panel__heading"><h2 id="directory-title">Directorio</h2><p>{{ loading() ? 'Cargando usuarios…' : users().length + ' usuario(s) registrado(s)' }}</p></div>
     <div class="table-scroll"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th><span class="visually-hidden">Acción</span></th></tr></thead>
-      <tbody>@for (user of users(); track user.id) { <tr><td><strong>{{ user.username }}</strong><small>{{ user.email }}</small></td><td>{{ user.display_name }}</td><td><span class="role">{{ user.role }}</span></td><td><span class="status" [class.status--inactive]="!user.is_active">{{ user.is_active ? 'Activo' : 'Inactivo' }}</span></td><td class="table-action"><button class="text-button" type="button" (click)="toggle(user)">{{ user.is_active ? 'Desactivar' : 'Activar' }}</button></td></tr> } @empty { <tr><td class="empty" colspan="5">No hay usuarios registrados.</td></tr> }</tbody>
+      <tbody>@for (user of users(); track user.id) { <tr><td><strong>{{ user.username }}</strong><small>{{ user.email }}</small></td><td>{{ user.display_name }}</td><td><span class="role">{{ user.role }}</span></td><td><span class="status" [class.status--inactive]="!user.is_active">{{ user.is_active ? 'Activo' : 'Inactivo' }}</span></td><td class="table-action"><button class="text-button" type="button" (click)="toggle(user)">{{ user.is_active ? 'Desactivar' : 'Activar' }}</button></td></tr> } @empty { <tr><td class="empty" colspan="5">{{ loading() ? 'Cargando usuarios…' : error() ? 'No se pudo cargar el directorio.' : 'No hay usuarios registrados.' }}</td></tr> }</tbody>
     </table></div>
   </section>
 </main>
