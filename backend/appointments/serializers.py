@@ -23,11 +23,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
         starts_at = attrs.get("starts_at", getattr(self.instance, "starts_at", None))
         ends_at = attrs.get("ends_at", getattr(self.instance, "ends_at", None))
         status = attrs.get("status", getattr(self.instance, "status", None))
-        result = attrs.get("result", getattr(self.instance, "result", ""))
         if ends_at and starts_at and ends_at <= starts_at:
             raise serializers.ValidationError({"ends_at": "Debe ser posterior al inicio."})
-        if status == Appointment.Status.COMPLETED and not result.strip():
-            raise serializers.ValidationError({"result": "Completar una cita exige registrar un resultado."})
         if status == Appointment.Status.COMPLETED and (self.instance is None or self.instance.status != Appointment.Status.COMPLETED):
             raise serializers.ValidationError({"status": "Completa la cita mediante la acción de resultado para conservar el historial."})
         if self.instance and self.instance.status == Appointment.Status.COMPLETED and status != Appointment.Status.COMPLETED:
@@ -38,6 +35,10 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
 
 class CompleteAppointmentSerializer(serializers.Serializer):
-    result = serializers.CharField()
+    result = serializers.CharField(required=False, allow_blank=True)
     next_follow_up_at = serializers.DateTimeField(required=False, allow_null=True)
     follow_up_note = serializers.CharField(required=False, allow_blank=True)
+
+
+class AppointmentResultSerializer(serializers.Serializer):
+    result = serializers.CharField(allow_blank=True)

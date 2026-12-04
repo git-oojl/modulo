@@ -13,7 +13,7 @@ from properties.models import Property
 from contacts.models import ContactActivity
 
 from .models import Appointment
-from .serializers import AppointmentSerializer, CompleteAppointmentSerializer
+from .serializers import AppointmentResultSerializer, AppointmentSerializer, CompleteAppointmentSerializer
 from .services import complete_appointment
 
 
@@ -84,17 +84,16 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="correct-result")
     def correct_result(self, request, id=None):
-        serializer = CompleteAppointmentSerializer(data={"result": request.data.get("result", "")})
+        serializer = AppointmentResultSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             appointment = Appointment.objects.select_for_update().get(pk=self.get_object().pk)
-            if appointment.status != Appointment.Status.COMPLETED:
-                return Response({"detail": "Solo se puede corregir el resultado de una cita completada."}, status=400)
             result = serializer.validated_data["result"]
             if result != appointment.result:
                 appointment.result = result
                 appointment.save(update_fields=("result", "updated_at"))
-                ContactActivity.objects.create(contact=appointment.contact, type=ContactActivity.Type.APPOINTMENT, content=f"Resultado corregido: {result}", occurred_at=timezone.now(), created_by=request.user)
+                content = f"Detalle de la cita actualizado: {result}" if result else "Detalle de la cita eliminado."
+                ContactActivity.objects.create(contact=appointment.contact, type=ContactActivity.Type.APPOINTMENT, content=content, occurred_at=timezone.now(), created_by=request.user)
         return Response(self.get_serializer(appointment).data)
 
     @action(detail=True, methods=["get"])

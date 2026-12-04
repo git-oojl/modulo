@@ -15,7 +15,6 @@ export class AppointmentDetailPageComponent {
   private readonly route = inject(ActivatedRoute);
   readonly appointment = signal<AppointmentDto | null>(null);
   readonly error = signal('');
-  readonly completion = signal('');
   readonly completing = signal(false);
   readonly followUpAt = signal('');
   readonly followUpNote = signal('');
@@ -38,17 +37,18 @@ export class AppointmentDetailPageComponent {
 
   complete(): void {
     const appointment = this.appointment();
-    if (!appointment || !this.completion().trim()) return;
+    if (!appointment || this.completing()) return;
     this.completing.set(true);
-    this.api.complete(appointment.id, { result: this.completion(), next_follow_up_at: this.followUpAt() ? new Date(this.followUpAt()).toISOString() : null, follow_up_note: this.followUpNote() }).subscribe({
+    this.error.set('');
+    this.api.complete(appointment.id, { result: appointment.result, next_follow_up_at: this.followUpAt() ? new Date(this.followUpAt()).toISOString() : null, follow_up_note: this.followUpNote() }).subscribe({
       next: (updated) => { this.appointment.set(updated); this.completing.set(false); },
       error: () => { this.error.set('No se pudo completar la cita.'); this.completing.set(false); },
     });
   }
   correctResult(): void {
     const appointment = this.appointment(); const result = this.correctedResult().trim();
-    if (!appointment || !result || this.completing()) return;
+    if (!appointment || this.completing()) return;
     this.completing.set(true); this.error.set('');
-    this.api.correctResult(appointment.id, result).subscribe({ next: updated => { this.appointment.set(updated); this.editingResult.set(false); this.completing.set(false); }, error: () => { this.error.set('No se pudo corregir el resultado.'); this.completing.set(false); } });
+    this.api.correctResult(appointment.id, result).subscribe({ next: updated => { this.appointment.set(updated); this.editingResult.set(false); this.completing.set(false); }, error: () => { this.error.set('No se pudieron guardar los detalles de la cita.'); this.completing.set(false); } });
   }
 }

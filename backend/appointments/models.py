@@ -40,5 +40,3 @@ class Appointment(UUIDTimeStampedModel):
     def clean(self):
         if self.ends_at and self.ends_at <= self.starts_at:
             raise ValidationError({"ends_at": "Debe ser posterior al inicio."})
-        if self.status == self.Status.COMPLETED and not self.result.strip():
-            raise ValidationError({"result": "Completar una cita exige registrar un resultado."})

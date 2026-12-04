@@ -75,7 +75,31 @@ class AppointmentServiceTests(TestCase):
         self.appointment.refresh_from_db()
         self.assertEqual(self.appointment.result, "Visita corregida")
         self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Visita inicial").exists())
-        self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Resultado corregido: Visita corregida").exists())
+        self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Detalle de la cita actualizado: Visita corregida").exists())
+
+    def test_complete_without_details_and_edit_them_later(self):
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        url = f"/api/v1/appointments/{self.appointment.id}/"
+        response = client.post(url + "complete/", {}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"], "")
+        self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Cita completada.").exists())
+        self.assertEqual(client.patch(url, {"notes": "Nota general"}, format="json").status_code, 200)
+        self.assertEqual(client.post(url + "correct-result/", {"result": "Visita con familia"}, format="json").status_code, 200)
+        self.assertEqual(client.post(url + "correct-result/", {"result": ""}, format="json").status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.result, "")
+        self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Detalle de la cita eliminado.").exists())
+
+    def test_details_can_be_set_before_completing_and_are_retained(self):
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        url = f"/api/v1/appointments/{self.appointment.id}/"
+        self.assertEqual(client.post(url + "correct-result/", {"result": "Llevar planos"}, format="json").status_code, 200)
+        response = client.post(url + "complete/", {}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"], "Llevar planos")
 
     def test_agent_cannot_reassign_appointment_to_other_contact_or_agent(self):
         other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
