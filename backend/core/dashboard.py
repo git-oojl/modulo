@@ -73,8 +73,20 @@ class DashboardView(APIView):
             rentals=Sum("amount", filter=Q(operation="renta")),
             pending_commission=Sum("commission__amount", filter=Q(commission__status="pendiente")),
             reported_commission=Sum("commission__amount", filter=Q(commission__status="reportada_pagada")),
+            confirmed_commission=Sum("commission__amount", filter=Q(commission__payment_confirmed_at__isnull=False)),
             uncalculated_commissions=Count("id", filter=Q(commission__amount__isnull=True)),
         ).order_by("currency"))
+        currency_totals = {item["currency"]: item for item in money_by_currency}
+        for item in money_by_currency:
+            item.update(agent_share=Decimal("0"), business_share=Decimal("0"), unsplit_commissions=0)
+        for closing in current_closings.select_related("commission"):
+            commission = getattr(closing, "commission", None)
+            totals = currency_totals[closing.currency]
+            if commission is None or commission.agent_amount is None:
+                totals["unsplit_commissions"] += 1
+            else:
+                totals["agent_share"] += commission.agent_amount
+                totals["business_share"] += commission.business_amount
         return Response({
             "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("starts_at")[:10]],
             "overdue_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("-starts_at")[:10]],

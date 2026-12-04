@@ -9,10 +9,18 @@ from .models import Closing, CommissionEstimate
 
 
 class CommissionEstimateSerializer(serializers.ModelSerializer):
+    agent_amount = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True, allow_null=True)
+    business_amount = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True, allow_null=True)
+    payment_confirmed_by = UserReferenceSerializer(read_only=True)
+    proof_available = serializers.SerializerMethodField()
+
+    def get_proof_available(self, obj):
+        return bool(obj.payment_proof)
+
     class Meta:
         model = CommissionEstimate
-        fields = ("id", "percentage", "amount", "status", "created_at", "updated_at")
-        read_only_fields = ("id", "amount", "created_at", "updated_at")
+        fields = ("id", "percentage", "amount", "status", "agent_share_percentage", "agent_amount", "business_amount", "payment_confirmed_at", "payment_confirmed_by", "proof_available", "created_at", "updated_at")
+        read_only_fields = ("id", "amount", "agent_amount", "business_amount", "payment_confirmed_at", "payment_confirmed_by", "proof_available", "created_at", "updated_at")
 
 
 class ClosingSerializer(serializers.ModelSerializer):

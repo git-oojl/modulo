@@ -43,6 +43,11 @@ def correct_closing(*, closing, data):
     if closing.status != Closing.Status.CURRENT:
         raise ValueError("Un cierre anulado no puede corregirse.")
     commission_data = data.pop("commission", None)
+    if closing.commission.payment_confirmed_at:
+        protected_fields = ("amount", "currency", "property", "contact", "advisor", "operation")
+        commission_fields = ("percentage", "agent_share_percentage", "status")
+        if any(key in data and data[key] != getattr(closing, key) for key in protected_fields) or (commission_data and any(key in commission_data and commission_data[key] != getattr(closing.commission, key) for key in commission_fields)):
+            raise ValueError("Retira la confirmación del pago antes de modificar los importes o responsables.")
     target_property = data.get("property", closing.property)
     target_property = Property.objects.select_for_update().get(pk=target_property.pk)
     if data.get("operation", closing.operation) != target_property.operation:

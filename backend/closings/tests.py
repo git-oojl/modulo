@@ -1,14 +1,18 @@
 from datetime import date
 from decimal import Decimal
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.test import TestCase
+from django.core.files.storage import FileSystemStorage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from contacts.models import Contact
 from properties.models import Property
 
-from .models import Closing
+from .models import Closing, CommissionEstimate
 from .services import register_closing, void_closing
 
 
@@ -94,3 +98,49 @@ class ClosingServiceTests(TestCase):
         client = APIClient()
         client.force_authenticate(self.manager)
         self.assertEqual(client.patch(f"/api/v1/closings/{closing.id}/commission/", {"percentage": "5"}, format="json").status_code, 400)
+
+    def test_split_and_payment_confirmation(self):
+        closing = register_closing(data={"property": self.property, "contact": self.contact, "advisor": self.advisor, "operation": "venta", "closed_on": date.today(), "amount": Decimal("101.00"), "currency": "MXN", "commission": {"percentage": Decimal("5"), "agent_share_percentage": Decimal("60")}}, actor=self.manager)
+        client = APIClient()
+        client.force_authenticate(self.manager)
+        url = f"/api/v1/closings/{closing.id}/"
+        data = client.get(url).json()["commission"]
+        self.assertEqual(data["amount"], "5.05")
+        self.assertEqual(data["agent_amount"], "3.03")
+        self.assertEqual(data["business_amount"], "2.02")
+        self.assertEqual(client.post(url + "confirm-payment/", {"confirmed": True}, format="json").status_code, 200)
+        closing.commission.refresh_from_db()
+        self.assertEqual(closing.commission.payment_confirmed_by, self.manager)
+        self.assertEqual(closing.commission.status, CommissionEstimate.Status.REPORTED_PAID)
+        self.assertEqual(client.patch(url, {"amount": "500.00"}, format="json").status_code, 400)
+        self.assertEqual(client.patch(url + "commission/", {"agent_share_percentage": "80"}, format="json").status_code, 400)
+        self.assertEqual(client.post(url + "confirm-payment/", {"confirmed": False}, format="json").status_code, 200)
+        self.assertEqual(client.patch(url, {"amount": "500.00"}, format="json").status_code, 200)
+        closing.commission.refresh_from_db()
+        self.assertEqual(closing.commission.amount, Decimal("25.00"))
+        client.force_authenticate(self.advisor)
+        self.assertEqual(client.post(url + "confirm-payment/", {"confirmed": True}, format="json").status_code, 403)
+
+    def test_proof_access_upload_validation_and_lock(self):
+        closing = register_closing(data={"property": self.property, "contact": self.contact, "advisor": self.advisor, "operation": "venta", "closed_on": date.today(), "amount": Decimal("100.00"), "currency": "MXN", "commission": {"percentage": Decimal("5")}}, actor=self.manager)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        field = CommissionEstimate._meta.get_field("payment_proof")
+        url = f"/api/v1/closings/{closing.id}/payment-proof/"
+        client = APIClient()
+        with TemporaryDirectory() as directory, patch.object(field, "storage", FileSystemStorage(location=directory)):
+            client.force_authenticate(self.manager)
+            bad = SimpleUploadedFile("fake.pdf", b"not a pdf", content_type="application/pdf")
+            self.assertEqual(client.post(url, {"file": bad}, format="multipart").status_code, 400)
+            proof = SimpleUploadedFile("payment.pdf", b"%PDF-1.4\nexample", content_type="application/pdf")
+            self.assertEqual(client.post(url, {"file": proof}, format="multipart").status_code, 200)
+            self.assertTrue(client.get(f"/api/v1/closings/{closing.id}/").json()["commission"]["proof_available"])
+            client.force_authenticate(other)
+            self.assertEqual(client.get(url).status_code, 404)
+            client.force_authenticate(self.advisor)
+            response = client.get(url)
+            self.assertEqual(response.status_code, 200)
+            response._resource_closers[0]()
+            self.assertEqual(client.delete(url).status_code, 403)
+            client.force_authenticate(self.manager)
+            client.post(f"/api/v1/closings/{closing.id}/confirm-payment/", {"confirmed": True}, format="json")
+            self.assertEqual(client.delete(url).status_code, 400)

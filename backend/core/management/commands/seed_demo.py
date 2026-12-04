@@ -228,11 +228,9 @@ class Command(BaseCommand):
             property = properties[property_key]
             closing = Closing.objects.filter(property=property).first()
             if not closing:
-                closing = register_closing(data={"property": property, "contact": contacts[contact_key], "advisor": users[advisor_key], "operation": operation, "closed_on": reference_day + timedelta(days=offset), "amount": Decimal(amount), "currency": "MXN", "notes": "Cierre generado como dato sintético de demostración.", "commission": {"percentage": Decimal(percentage), "status": commission_status}}, actor=users["gerencia.demo"])
+                closing = register_closing(data={"property": property, "contact": contacts[contact_key], "advisor": users[advisor_key], "operation": operation, "closed_on": reference_day + timedelta(days=offset), "amount": Decimal(amount), "currency": "MXN", "notes": "Cierre generado como dato sintético de demostración.", "commission": {"percentage": Decimal(percentage), "status": commission_status, "agent_share_percentage": Decimal("60")}}, actor=users["gerencia.demo"])
             if should_void and closing.status != Closing.Status.VOID:
                 void_closing(closing=closing, actor=users["gerencia.demo"])
-            if not should_void:
-                CommissionEstimate.objects.filter(closing=closing).update(status=commission_status)
             property.status = Property.Status.CLOSED
             property.is_public = False
             property.save(update_fields=("status", "is_public", "updated_at"))
@@ -261,7 +259,12 @@ class Command(BaseCommand):
                 month_index = reference_day.year * 12 + reference_day.month - 1 - index
                 year, month = divmod(month_index, 12)
                 closed_on = reference_day.replace(year=year, month=month + 1, day=min(reference_day.day, 10))
-                register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación de compraventa registrada.", "commission": {"percentage": Decimal("5")}}, actor=users["gerencia.demo"])
+                closing = register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación de compraventa registrada.", "commission": {"percentage": Decimal("5"), "agent_share_percentage": Decimal(str(50 + (index % 3) * 10))}}, actor=users["gerencia.demo"])
+                if index % 3 == 1:
+                    closing.commission.status = CommissionEstimate.Status.REPORTED_PAID
+                    closing.commission.payment_confirmed_at = self.moment(closed_on, 0, 12)
+                    closing.commission.payment_confirmed_by = users["gerencia.demo"]
+                    closing.commission.save()
         available_properties = list(Property.objects.filter(status=Property.Status.ACTIVE).order_by("title"))
         for index in range(18):
             advisor = users[advisors[index % len(advisors)]]

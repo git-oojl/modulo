@@ -33,12 +33,17 @@ class DemoSeedTests(TestCase):
         photographed = Property.objects.get(title="Casa en Caborca, Chapultepec, Tijuana")
         photographed.price = 1234567
         photographed.save(update_fields=("price",))
+        commission = CommissionEstimate.objects.filter(closing__status=Closing.Status.CURRENT).first()
+        commission.agent_share_percentage = 37
+        commission.save()
         call_command("seed_demo", verbosity=0)
 
         admin.refresh_from_db()
         self.assertEqual(admin.display_name, "María Pérez")
         photographed.refresh_from_db()
         self.assertEqual(photographed.price, 1234567)
+        commission.refresh_from_db()
+        self.assertEqual(commission.agent_share_percentage, 37)
         self.assertEqual(Property.objects.count(), 46)
         self.assertFalse(Property.objects.filter(title__icontains="operación histórica").exists())
         self.assertFalse(Closing.objects.filter(notes="Operación histórica de muestra.").exists())
