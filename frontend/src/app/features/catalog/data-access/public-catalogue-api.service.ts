@@ -1,13 +1,12 @@
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
-import { map, Observable, of } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import {
   PublicProperty,
   PublicPropertyOperation,
   PublicPropertyType,
 } from '../models/public-property.model';
-import { demoPublicProperties } from './public-property.demo-data';
 
 export interface PublicCatalogueFilters {
   search?: string;
@@ -21,7 +20,7 @@ interface PublicPropertyResponse {
   operation: PublicPropertyOperation;
   type: PublicPropertyType;
   price: number;
-  currency: 'MXN';
+  currency: 'MXN' | 'USD';
   public_location: string;
   bedrooms?: number;
   bathrooms?: number;
@@ -37,13 +36,8 @@ interface PaginatedResponse<T> {
 @Injectable({ providedIn: 'root' })
 export class PublicCatalogueApiService extends ApiClientService {
   readonly resource = `${this.apiRoot}/public/properties`;
-  readonly usesDemoData = isDevMode();
 
   listPublishedProperties(filters: PublicCatalogueFilters = {}): Observable<PublicProperty[]> {
-    if (this.usesDemoData) {
-      return of(demoPublicProperties);
-    }
-
     let params = new HttpParams();
     if (filters.search?.trim()) {
       params = params.set('q', filters.search.trim());
@@ -55,9 +49,17 @@ export class PublicCatalogueApiService extends ApiClientService {
       params = params.set('type', filters.type);
     }
 
-    return this.http
-      .get<PaginatedResponse<PublicPropertyResponse>>(`${this.resource}/`, { params })
+    return this
+      .getAllPages<PublicPropertyResponse>(`${this.resource}/`, params)
       .pipe(map(({ results }) => results.map((property) => this.toPublicProperty(property))));
+  }
+
+  getPublishedProperty(id: string): Observable<PublicPropertyResponse & { description: string; parking_spaces: number | null; land_area_m2: number | null; features: string[]; media: { id: string; file: string; alt_text: string; is_cover: boolean }[] }> {
+    return this.http.get<PublicPropertyResponse & { description: string; parking_spaces: number | null; land_area_m2: number | null; features: string[]; media: { id: string; file: string; alt_text: string; is_cover: boolean }[] }>(this.resource + '/' + id + '/');
+  }
+
+  createInquiry(payload: { property: string; name: string; phone: string; email?: string; message?: string; privacy_accepted: boolean }): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(this.apiRoot + '/public/inquiries/', payload);
   }
 
   private toPublicProperty(property: PublicPropertyResponse): PublicProperty {

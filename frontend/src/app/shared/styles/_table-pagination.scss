@@ -1,0 +1,8 @@
+@mixin styles {
+  .pagination { width: fit-content; display: flex; justify-content: space-between; align-items: center; margin: 1.25rem 0 0 auto; padding: .75rem 1rem; border-radius: 12px; background: white; box-shadow: 0 2px 8px rgb(0 0 0 / 4%); color: var(--modulo-muted); font-size: 14px; flex-wrap: wrap; gap: 15px; max-width: 100%; }
+  .pages { display: flex; gap: 5px; flex-wrap: wrap; }
+  .page-btn { padding: 8px 12px; border: 1px solid var(--modulo-border); background: white; color: var(--modulo-text); border-radius: 5px; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: .2s; font: inherit; }
+  .page-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .page-btn.active { background: var(--modulo-magenta-500); color: white; border-color: var(--modulo-magenta-500); }
+  .page-btn:hover:not(.active):not(:disabled) { background: var(--modulo-lilac-100); }
+}

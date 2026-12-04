@@ -1,1 +1,35 @@
-<app-feature-placeholder [page]="page" />
+<main class="admin-page" aria-labelledby="users-title">
+  <header class="admin-page__header">
+    <div>
+      <h1 id="users-title">Usuarios</h1>
+    </div>
+    <div class="admin-page__actions">
+      <a class="button button--secondary" routerLink="/app/usuarios/solicitudes">Solicitudes de acceso</a>
+      <button class="button" type="button" (click)="creating.set(!creating())">{{ creating() ? 'Cancelar' : 'Nuevo usuario' }}</button>
+    </div>
+  </header>
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }} <button type="button" (click)="load()">Reintentar</button></p> }
+
+  @if (creating()) {
+    <section class="panel" aria-labelledby="new-user-title">
+      <div class="panel__heading"><h2 id="new-user-title">Crear usuario</h2><p>La contraseña temporal debe tener al menos 12 caracteres.</p></div>
+      <form class="form-grid" (ngSubmit)="save()">
+        <label><span>Usuario</span><input name="username" required autocomplete="username" [(ngModel)]="form.username" /></label>
+        <label><span>Nombre</span><input name="firstName" autocomplete="given-name" [(ngModel)]="form.first_name" /></label>
+        <label><span>Apellidos</span><input name="lastName" autocomplete="family-name" [(ngModel)]="form.last_name" /></label>
+        <label><span>Correo</span><input name="email" required type="email" autocomplete="email" [(ngModel)]="form.email" /></label>
+        <label><span>Rol</span><select name="role" [(ngModel)]="form.role"><option value="asesor">Asesor</option><option value="gerencia">Gerencia</option><option value="administrador">Administración</option></select></label>
+        <label><span>Contraseña temporal</span><input name="password" required minlength="12" type="password" autocomplete="new-password" [(ngModel)]="form.password" /></label>
+        <div class="form-grid__footer"><button class="button" type="submit">Crear usuario</button></div>
+      </form>
+    </section>
+  }
+
+  <section class="panel panel--table" aria-labelledby="directory-title">
+    <div class="panel__heading"><h2 id="directory-title">Directorio</h2><p>{{ loading() ? 'Cargando usuarios…' : users().length + ' usuario(s) registrado(s)' }}</p></div>
+    <div class="table-scroll"><table><colgroup><col style="width: 29%" /><col style="width: 25%" /><col style="width: 16%" /><col style="width: 14%" /><col style="width: 16%" /></colgroup><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th><span class="visually-hidden">Acción</span></th></tr></thead>
+      <tbody>@for (user of users(); track user.id) { <tr><td><strong>{{ user.username }}</strong><small>{{ user.email }}</small></td><td>{{ user.display_name }}</td><td><span class="role">{{ user.role | displayLabel }}</span></td><td><span class="status" [class.status--inactive]="!user.is_active">{{ user.is_active ? 'Activo' : 'Inactivo' }}</span></td><td class="table-action"><button class="text-button" type="button" (click)="toggle(user)">{{ user.is_active ? 'Desactivar' : 'Activar' }}</button></td></tr> } @empty { <tr><td class="empty" colspan="5">{{ loading() ? 'Cargando usuarios…' : error() ? 'No se pudo cargar el directorio.' : 'No hay usuarios registrados.' }}</td></tr> }</tbody>
+    </table></div>
+  </section>
+</main>

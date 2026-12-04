@@ -1,16 +1,23 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { DashboardApiService, DashboardDto } from '../../data-access/dashboard-api.service';
 
 @Component({
   selector: 'app-dashboard-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
 })
 export class DashboardPageComponent {
   private readonly auth = inject(AuthService);
+  private readonly dashboardApi = inject(DashboardApiService);
+  readonly dashboard = signal<DashboardDto | null>(null);
+  readonly error = signal('');
+  readonly loading = signal(true);
+  readonly appointmentTab = signal<'upcoming' | 'recent'>('upcoming');
 
   get nombreUsuario(): string {
     return this.auth.user()?.displayName ?? 'Usuario';
@@ -18,14 +25,20 @@ export class DashboardPageComponent {
 
   fechaActual = new Date();
 
-  proximasCitas = [
-    { dia: '15', mes: 'Oct', nombre: 'Juan Fernandez', propiedad: 'Roma Norte', hora: '11:00' },
-    { dia: '16', mes: 'Oct', nombre: 'Jose Luis', propiedad: 'Casa en Polanco', hora: '14:00' },
-  ];
-
-  // Solo dejamos 2 para el resumen, o los recortamos en el HTML
-  actividadReciente = [
-    { icono: '📞', titulo: 'Llamar a María', tipo: 'Prospecto', fecha: '21 Oct 2026' },
-    { icono: '📄', titulo: 'Enviar ficha', tipo: 'Cliente activo', fecha: '22 Dic 2026' },
-  ];
+  constructor() { this.load(); }
+  load(): void {
+    this.error.set('');
+    this.loading.set(true);
+    this.dashboardApi.get().subscribe({ next: (data) => {
+      this.dashboard.set(data);
+      this.loading.set(false);
+    }, error: () => { this.loading.set(false); this.error.set('No se pudo cargar el resumen. Comprueba tu conexión.'); } });
+  }
+  propertyCount(status: string): number { return this.dashboard()?.properties_by_status.find((item) => item.status === status)?.count ?? 0; }
+  get totalProperties(): number { return this.dashboard()?.properties_by_status.reduce((total, item) => total + item.count, 0) ?? 0; }
+  get activePercentage(): number { return this.totalProperties ? Math.round(100 * this.propertyCount('activa') / this.totalProperties) : 0; }
+  get salesGoalPercentage(): number { const goal = this.dashboard()?.sales_goal; return goal?.target ? Math.round(goal.count / goal.target * 100) : 0; }
+  get salesMaximum(): number { return Math.max(1, ...(this.dashboard()?.monthly_sales ?? []).map((month) => Number(month.amount))); }
+  monthLabel(month: string): string { return new Date(month + '-15T12:00:00').toLocaleDateString('es-MX', { month: 'short', year: '2-digit' }); }
+  money(value: string | number): string { return '$' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Number(value)); }
 }

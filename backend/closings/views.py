@@ -1,6 +1,8 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.exceptions import PermissionDenied
+from django.utils import timezone
 
 from core.permissions import IsManager, is_manager, scoped_closing_queryset
 
@@ -14,7 +16,17 @@ class ClosingViewSet(viewsets.ModelViewSet):
     lookup_field = "id"
 
     def get_queryset(self):
-        queryset = scoped_closing_queryset(Closing.objects.select_related("property", "contact", "advisor", "commission"), self.request.user)
+        queryset = scoped_closing_queryset(
+            Closing.objects.select_related("property", "property__advisor", "contact", "contact__advisor", "contact__source", "advisor", "commission")
+            .prefetch_related("property__media", "contact__activities__created_by", "contact__interests__property__advisor", "contact__interests__property__media", "contact__follow_ups__assigned_to"),
+            self.request.user,
+        )
+        if self.action == "restore" or (self.action == "list" and self.request.query_params.get("trash") == "1"):
+            if not is_manager(self.request.user):
+                raise PermissionDenied()
+            queryset = queryset.filter(trashed_at__isnull=False)
+        else:
+            queryset = queryset.filter(trashed_at__isnull=True)
         for key in ("status", "operation"):
             if value := self.request.query_params.get(key):
                 queryset = queryset.filter(**{key: value})
@@ -29,7 +41,7 @@ class ClosingViewSet(viewsets.ModelViewSet):
         return queryset
 
     def get_permissions(self):
-        if self.action in {"create", "update", "partial_update", "destroy", "void", "commission"}:
+        if self.action in {"create", "update", "partial_update", "destroy", "void", "commission", "restore"}:
             return [IsManager()]
         return super().get_permissions()
 
@@ -54,7 +66,19 @@ class ClosingViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(corrected).data)
 
     def destroy(self, request, *args, **kwargs):
-        return Response({"detail": "Los cierres se anulan; no se eliminan."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+        closing = self.get_object()
+        if closing.status != Closing.Status.VOID:
+            return Response({"detail": "Solo se pueden enviar a la papelera los cierres anulados."}, status=status.HTTP_400_BAD_REQUEST)
+        closing.trashed_at = timezone.now()
+        closing.save(update_fields=("trashed_at", "updated_at"))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"])
+    def restore(self, request, id=None):
+        closing = self.get_object()
+        closing.trashed_at = None
+        closing.save(update_fields=("trashed_at", "updated_at"))
+        return Response(self.get_serializer(closing).data)
 
     @action(detail=True, methods=["post"])
     def void(self, request, id=None):

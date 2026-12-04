@@ -125,13 +125,44 @@
     <div class="contacts__content">
       <div class="contacts__page-header">
         <h1 id="contacts-title">Contactos</h1>
-        <button class="contacts__new-button" type="button" (click)="showNewContactForm = true">
+        <button class="contacts__new-button" type="button" routerLink="/app/contactos/nuevo">
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
           Contacto nuevo
         </button>
       </div>
+      @if (contactDirectory.loading) { <p role="status">Cargando contactos…</p> }
+      @if (contactDirectory.error) { <p role="alert">{{ contactDirectory.error }} <button type="button" (click)="contactDirectory.reload()">Reintentar</button></p> }
 
       <form class="filters" aria-label="Filtros de contactos">
+
+        <label class="filters__field">
+          <span>Tipo</span>
+          <select name="contactTypeFilter" [(ngModel)]="selectedContactType">
+            <option value="Todos">Todos</option>
+            @for (type of contactTypes; track type) {
+              <option [value]="type">{{ type | displayLabel }}</option>
+            }
+          </select>
+        </label>
+        <label class="filters__field">
+          <span>Estatus</span>
+          <select name="contactStatusFilter" [(ngModel)]="selectedContactStatus">
+            <option value="Todos">Todos</option>
+            @for (status of contactStatuses; track status) {
+              <option [value]="status">{{ status | displayLabel }}</option>
+            }
+          </select>
+        </label>
+        <label class="filters__field">
+          <span>Agente</span>
+          <select name="contactAgentFilter" [(ngModel)]="selectedAgent">
+            <option value="Todos">Todos</option>
+            @for (agent of contactAgents; track agent) {
+              <option [value]="agent">{{ agent }}</option>
+            }
+          </select>
+        </label>
+        <div class="filters__search-row">
         <label class="filters__field filters__field--search">
           <span>Búsqueda</span>
           <div class="filters__search-control">
@@ -147,40 +178,9 @@
             />
           </div>
         </label>
-        <label class="filters__field">
-          <span>Tipo</span>
-          <select name="contactTypeFilter" [(ngModel)]="selectedContactType">
-            <option value="Todos">Todos</option>
-            @for (type of contactTypes; track type) {
-              <option [value]="type">{{ type }}</option>
-            }
-          </select>
-        </label>
-        <label class="filters__field">
-          <span>Estatus</span>
-          <select name="contactStatusFilter" [(ngModel)]="selectedContactStatus">
-            <option value="Todos">Todos</option>
-            @for (status of contactStatuses; track status) {
-              <option [value]="status">{{ status }}</option>
-            }
-          </select>
-        </label>
-        <label class="filters__field">
-          <span>Agente</span>
-          <select name="contactAgentFilter" [(ngModel)]="selectedAgent">
-            <option value="Todos">Todos</option>
-            @for (agent of contactAgents; track agent) {
-              <option [value]="agent">{{ agent }}</option>
-            }
-          </select>
-        </label>
+          <button class="filters__clear" type="button" (click)="clearContactFilters()">Limpiar</button>
+        </div>
       </form>
-
-      <div class="filters__footer">
-        <button class="filters__clear" type="button" (click)="clearContactFilters()">
-          Limpiar
-        </button>
-      </div>
 
       <div class="contacts-table__surface">
         <div class="contacts-table__scroll">
@@ -199,10 +199,10 @@
             <tbody>
               @for (contact of filteredContacts; track contact.id) {
                 <tr>
-                  <td>{{ contact.name }}</td>
+                  <td [title]="contact.name + ' ' + contact.surname">{{ contact.name }} {{ contact.surname }}</td>
                   <td>{{ contact.phone }}</td>
-                  <td>{{ contact.type }}</td>
-                  <td>{{ contact.status }}</td>
+                  <td>{{ contact.type | displayLabel }}</td>
+                  <td>{{ contact.status | displayLabel }}</td>
                   <td>{{ contact.property }}</td>
                   <td>{{ contact.agent }}</td>
                   <td class="contacts-table__actions">
@@ -269,7 +269,7 @@
         aria-labelledby="delete-contact-title"
       >
         <h2 id="delete-contact-title">¿Borrar este contacto?</h2>
-        <p>Se eliminará {{ contact.name }} {{ contact.surname }} ({{ contact.id }}).</p>
+        <p>Se archivará {{ contact.name }} {{ contact.surname }}.</p>
         <div class="contact-dialog__actions">
           <button
             class="contacts__cancel-button"
@@ -290,3 +290,4 @@
     </div>
   }
 </section>
+

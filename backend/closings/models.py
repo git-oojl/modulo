@@ -20,6 +20,7 @@ class Closing(UUIDTimeStampedModel):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.CURRENT)
     notes = models.TextField(blank=True)
     voided_at = models.DateTimeField(null=True, blank=True)
+    trashed_at = models.DateTimeField(null=True, blank=True)
     voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True, related_name="voided_closings")
 
     class Meta:

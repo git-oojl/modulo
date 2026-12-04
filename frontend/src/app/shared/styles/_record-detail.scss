@@ -1,0 +1,23 @@
+.record-page { max-width: 1400px; margin: auto; padding: 2rem 3rem 4rem; font-family: Poppins, sans-serif; color: #302e33; }
+.back, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 1rem; border-radius: 8px; border: 1px solid #ded9df; background: white; color: #625b65; font: 500 .8rem Poppins, sans-serif; cursor: pointer; }
+.back { margin-bottom: 1.4rem; }
+.primary { background: #a92f94; border-color: #a92f94; color: white; }
+.danger { color: #a32121; }
+.header { display: flex; justify-content: space-between; gap: 1.5rem; align-items: flex-start; margin-bottom: 1.7rem; }
+.header h1 { margin: 0; font-size: clamp(1.45rem, 2.3vw, 2rem); overflow-wrap: anywhere; }
+.header-actions { display: flex; flex-wrap: wrap; gap: .6rem; flex-shrink: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+.tag { padding: .35rem .7rem; border-radius: 6px; background: #f0edf1; font-size: .73rem; color: #625b65; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.25rem; align-items: start; }
+.stack { display: grid; gap: 1.25rem; }
+.card { background: white; border: 1px solid #f0edf0; border-radius: 12px; box-shadow: 0 2px 12px #38263708; padding: 1.45rem; }
+.label { color: #9a8999; font-size: .7rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; margin: 0 0 .8rem; }
+.value { font-size: 1rem; font-weight: 600; margin: 0; }
+.money { color: #a12d8d; font-size: 1.5rem; overflow-wrap: anywhere; }
+.detail-text { color: #68606b; line-height: 1.7; white-space: pre-line; margin: 0; }
+.form { display: grid; gap: 1rem; }
+.form label { display: grid; gap: .4rem; color: #625b65; font-size: .8rem; }
+.form input { min-height: 42px; padding: .6rem; border: 1px solid #ded9df; border-radius: 8px; font: inherit; }
+.form button { justify-self: start; }
+.form button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 850px) { .record-page { padding: 1.5rem; } .header { flex-direction: column; } .layout { grid-template-columns: 1fr; } }

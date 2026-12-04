@@ -1,10 +1,22 @@
 <main class="requests-page">
   <header class="page-header">
-    <div class="breadcrumb">Administración <span>›</span> Usuarios</div>
-    <h1>Solicitud de acceso</h1>
-    <p class="demo-note">Solicitudes de ejemplo. Los cambios no se guardan.</p>
+    <h1>Solicitudes de acceso</h1>
+    <a class="back-button" routerLink="/app/usuarios">← Volver a usuarios</a>
+    @if (error()) { <p class="demo-note" role="alert">{{ error() }}</p> }
   </header>
 
+  @if (selected(); as applicant) {
+    <section class="approval-card">
+      <h2>Crear acceso para {{ applicant.name }}</h2>
+      <p>Define un usuario y una contraseña temporal para {{ applicant.email }}.</p>
+      <form #accountForm="ngForm" (ngSubmit)="approve()" class="approval-form">
+        <label>Usuario<input name="username" required [(ngModel)]="account.username" autocomplete="off" /></label>
+        <label>Contraseña temporal<input name="password" required minlength="12" type="password" [(ngModel)]="account.password" autocomplete="new-password" /></label>
+        <label>Rol<select name="role" [(ngModel)]="account.role"><option value="asesor">Asesor</option><option value="gerencia">Gerencia</option><option value="administrador">Administrador</option></select></label>
+        <div class="row-actions"><button type="submit" [disabled]="accountForm.invalid">Crear usuario y aprobar</button><button type="button" (click)="selected.set(null)">Cancelar</button></div>
+      </form>
+    </section>
+  }
   <section class="requests-section" aria-labelledby="requests-heading">
     <div class="section-heading">
       <h2 id="requests-heading">Solicitudes</h2>
@@ -30,6 +42,7 @@
 
     <div class="table-scroll">
       <table>
+        <colgroup><col style="width: 32%" /><col style="width: 15%" /><col style="width: 15%" /><col style="width: 14%" /><col style="width: 24%" /></colgroup>
         <thead>
           <tr>
             <th scope="col">Solicitante</th>
@@ -46,27 +59,27 @@
                 <strong>{{ request.name }}</strong>
                 <span>{{ request.email }}</span>
               </td>
-              <td>{{ request.position }}</td>
-              <td>{{ request.date }}</td>
+              <td>{{ request.requested_role | displayLabel }}</td>
+              <td>{{ request.created_at | date: 'mediumDate' }}</td>
               <td>
-                <span class="status" [class]="'status ' + request.status.toLowerCase()">{{
-                  request.status
+                <span class="status" [class]="'status ' + request.status">{{
+                  request.status | displayLabel
                 }}</span>
               </td>
               <td>
-                @if (request.status === 'Pendiente') {
+                @if (request.status === 'pendiente') {
                   <div class="row-actions">
                     <button
                       class="approve"
                       type="button"
-                      (click)="updateStatus(request.id, 'Aprobada')"
+                      (click)="updateStatus(request.id, 'aprobada')"
                     >
                       Aprobar
                     </button>
                     <button
                       class="reject"
                       type="button"
-                      (click)="updateStatus(request.id, 'Rechazada')"
+                      (click)="updateStatus(request.id, 'rechazada')"
                     >
                       Rechazar
                     </button>

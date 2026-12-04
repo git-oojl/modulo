@@ -5,16 +5,16 @@ from rest_framework.settings import api_settings
 
 
 class ApiBaseTests(SimpleTestCase):
-    def test_api_privada_por_defecto(self):
+    def test_api_requires_authentication(self):
         self.assertIn(IsAuthenticated, api_settings.DEFAULT_PERMISSION_CLASSES)
 
-    def test_documentacion_api_versionada(self):
+    def test_versioned_api_docs(self):
         self.assertEqual(reverse('schema'), '/api/v1/schema/')
         self.assertEqual(reverse('swagger-ui'), '/api/v1/docs/')
 
 
 class HealthCheckTests(TestCase):
-    def test_health_check_confirma_api_y_base_de_datos(self):
+    def test_health_check(self):
         response = self.client.get(reverse('health'))
 
         self.assertEqual(response.status_code, 200)

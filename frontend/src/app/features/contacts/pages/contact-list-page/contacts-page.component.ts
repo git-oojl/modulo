@@ -1,3 +1,4 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { Component, inject } from '@angular/core';
 import { ContactDirectoryService } from '../../data-access/contact-directory.service';
 import { ContactRow } from '../../models/contact-row.model';
@@ -6,7 +7,7 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-contacts-page',
-  imports: [FormsModule, RouterLink],
+  imports: [DisplayLabelPipe, FormsModule, RouterLink],
   templateUrl: './contacts-page.component.html',
   styleUrl: './contacts-page.component.scss',
 })
@@ -20,7 +21,7 @@ export class ContactsPageComponent {
 
   newContact = this.emptyContactForm();
 
-  private readonly contactDirectory = inject(ContactDirectoryService);
+  readonly contactDirectory = inject(ContactDirectoryService);
 
   get contacts(): ContactRow[] {
     return this.contactDirectory.contacts;

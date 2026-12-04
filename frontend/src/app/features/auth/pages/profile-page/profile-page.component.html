@@ -1,0 +1,17 @@
+<main class="profile-page">
+  <header><h1>Mi perfil</h1></header>
+  @if (loading()) { <p role="status">Cargando perfil…</p> }
+  @if (error()) { <p class="message message--error" role="alert">{{ error() }} @if (!profile()) { <button type="button" (click)="load()">Reintentar</button> }</p> }
+  @if (saved()) { <p class="message" role="status">Tus cambios se guardaron correctamente.</p> }
+  @if (profile(); as item) {
+    <section class="card"><div class="identity"><span class="avatar">{{ item.display_name.charAt(0) }}</span><div><h2>{{ item.display_name }}</h2><p>{{ item.username }} · {{ item.role | displayLabel }}</p></div></div>
+      <form (ngSubmit)="save()" #profileForm="ngForm"><div class="fields">
+        <label>Nombre<input name="firstName" [(ngModel)]="item.first_name" maxlength="150" autocomplete="given-name" /></label>
+        <label>Apellidos<input name="lastName" [(ngModel)]="item.last_name" maxlength="150" autocomplete="family-name" /></label>
+        <label>Correo electrónico<input name="email" [(ngModel)]="item.email" type="email" email maxlength="254" autocomplete="email" /></label>
+        <label>Teléfono<input name="phone" [(ngModel)]="item.phone" type="tel" maxlength="32" autocomplete="tel" /></label>
+        <label>Cédula o licencia profesional<input name="license" [(ngModel)]="item.license_number" maxlength="80" /></label>
+      </div><div class="footer"><button type="submit" [disabled]="saving() || profileForm.invalid">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button></div></form>
+    </section>
+  }
+</main>

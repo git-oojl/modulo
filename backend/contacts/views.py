@@ -15,7 +15,7 @@ class ContactViewSet(viewsets.ModelViewSet):
     lookup_field = "id"
 
     def get_queryset(self):
-        queryset = scoped_contact_queryset(Contact.objects.select_related("advisor", "source").prefetch_related("activities__created_by", "interests__property__media", "follow_ups__assigned_to"), self.request.user)
+        queryset = scoped_contact_queryset(Contact.objects.select_related("advisor", "source").prefetch_related("activities__created_by", "interests__property__advisor", "interests__property__media", "follow_ups__assigned_to"), self.request.user)
         for key in ("status", "source"):
             if value := self.request.query_params.get(key):
                 queryset = queryset.filter(**{key: value})
@@ -32,6 +32,8 @@ class ContactViewSet(viewsets.ModelViewSet):
         contact = self.get_object()
         if not is_manager(self.request.user) and contact.advisor_id != self.request.user.id:
             self.permission_denied(self.request)
+        if not is_manager(self.request.user) and "advisor" in serializer.validated_data and serializer.validated_data["advisor"] != self.request.user:
+            self.permission_denied(self.request, message="Solo gerencia puede reasignar contactos.")
         previous_status = contact.status
         contact = serializer.save()
         if contact.status != previous_status:

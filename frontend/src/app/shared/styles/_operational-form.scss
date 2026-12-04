@@ -1,0 +1,15 @@
+:host { display: block; min-height: 100%; }
+.placeholder { width: min(100%, 1000px); margin: 0 auto; padding: clamp(24px, 4vw, 56px); color: #302e33; font-family: Poppins, Arial, sans-serif; }
+.placeholder h1 { margin: 0 0 12px; font-size: clamp(28px, 3vw, 36px); }
+.placeholder > p { color: #756f78; line-height: 1.5; }
+.placeholder form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 26px; margin: 22px 0; border: 1px solid #eee8ef; border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgb(51 32 56 / 5%); }
+.placeholder label { display: grid; gap: 7px; color: #4d4650; font-size: 13px; font-weight: 600; }
+.placeholder input:not([type='checkbox']), .placeholder select, .placeholder textarea { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e1dce3; border-radius: 8px; outline-color: #b45aa4; background: #fbfafc; color: #302e33; font: inherit; font-weight: 400; }
+.placeholder input[type='checkbox'] { width: 18px; height: 18px; accent-color: #790069; }
+.placeholder textarea { min-height: 90px; resize: vertical; }
+.placeholder button { min-height: 42px; padding: 0 17px; border: 0; border-radius: 8px; background: #790069; color: #fff; cursor: pointer; font: inherit; font-weight: 600; }
+.placeholder button:disabled { opacity: .55; cursor: default; }
+.placeholder a { color: #790069; }
+.placeholder form > a { align-self: center; }
+.placeholder [role='alert'] { color: #a32136; }
+@media (max-width: 650px) { .placeholder { padding: 24px 20px; }.placeholder form { grid-template-columns: 1fr; padding: 20px; } }

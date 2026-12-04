@@ -1,6 +1,7 @@
 from django.db import models
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 
 from core.models import UUIDTimeStampedModel
@@ -16,6 +17,7 @@ class Organization(UUIDTimeStampedModel):
     default_language = models.CharField(max_length=12, default="es-MX")
     currency = models.CharField(max_length=3, default="MXN")
     public_catalogue_enabled = models.BooleanField(default=False)
+    monthly_sales_target = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(1)])
 
     class Meta:
         verbose_name = "organización"

@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -18,7 +19,11 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     lookup_field = "id"
 
     def get_queryset(self):
-        queryset = scoped_appointment_queryset(Appointment.objects.select_related("contact", "property", "advisor", "source"), self.request.user)
+        queryset = scoped_appointment_queryset(
+            Appointment.objects.select_related("contact", "contact__advisor", "contact__source", "property", "property__advisor", "advisor", "source")
+            .prefetch_related("property__media", "contact__activities__created_by", "contact__interests__property__advisor", "contact__interests__property__media", "contact__follow_ups__assigned_to"),
+            self.request.user,
+        )
         for key in ("status", "purpose", "source"):
             if value := self.request.query_params.get(key):
                 queryset = queryset.filter(**{key: value})
@@ -34,7 +39,8 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         contact = serializer.validated_data["contact"]
         if not is_manager(self.request.user) and contact.advisor_id != self.request.user.id:
             self.permission_denied(self.request)
-        serializer.save(advisor=serializer.validated_data.get("advisor") if is_manager(self.request.user) else self.request.user, created_by=self.request.user)
+        advisor = serializer.validated_data.get("advisor") if is_manager(self.request.user) else self.request.user
+        serializer.save(advisor=advisor or self.request.user, created_by=self.request.user)
 
     def perform_update(self, serializer):
         if not is_manager(self.request.user) and self.get_object().advisor_id != self.request.user.id:
@@ -45,6 +51,8 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appointment = self.get_object()
         if not is_manager(request.user) and appointment.advisor_id != request.user.id:
             self.permission_denied(request)
+        if appointment.status == Appointment.Status.COMPLETED:
+            return Response({"detail": "Una cita completada no se puede cancelar."}, status=status.HTTP_400_BAD_REQUEST)
         appointment.status = Appointment.Status.CANCELLED
         appointment.save(update_fields=("status", "updated_at"))
         return Response(status=204)
@@ -54,7 +62,10 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appointment = self.get_object()
         serializer = CompleteAppointmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        appointment = complete_appointment(appointment=appointment, actor=request.user, **serializer.validated_data)
+        try:
+            appointment = complete_appointment(appointment=appointment, actor=request.user, **serializer.validated_data)
+        except ValueError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(self.get_serializer(appointment).data)
 
     @action(detail=True, methods=["get"])

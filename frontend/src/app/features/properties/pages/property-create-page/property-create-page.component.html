@@ -1,1 +1,24 @@
-<app-feature-placeholder [page]="page" />
+<section class="placeholder">
+  <h1>Nueva propiedad</h1>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <form (ngSubmit)="save()">
+    <label>Título<input name="title" required [(ngModel)]="form.title" /></label>
+    @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <label>Asesor responsable<select name="advisor" required [(ngModel)]="form.advisor_id"><option value="">Selecciona un asesor</option>@for (agent of agents(); track agent.id) { <option [value]="agent.id">{{ agent.display_name }}</option> }</select></label> }
+    <label>Tipo<select name="type" [(ngModel)]="form.type"><option value="casa">Casa</option><option value="departamento">Departamento</option><option value="terreno">Terreno</option><option value="oficina">Oficina</option><option value="comercial">Comercial</option><option value="otro">Otro</option></select></label>
+    <label>Operación<select name="operation" [(ngModel)]="form.operation"><option value="venta">Venta</option><option value="renta">Renta</option></select></label>
+    <label>Estado<select name="status" [(ngModel)]="form.status"><option value="borrador">Borrador</option><option value="activa">Activa</option><option value="reservada">Reservada</option></select></label>
+    <label>Precio<input name="price" required type="number" min="0" [(ngModel)]="form.price" /></label>
+    <label>Moneda<input name="currency" required maxlength="3" [(ngModel)]="form.currency" /></label>
+    <label>Ciudad<input name="city" required [(ngModel)]="form.city" /></label>
+    <label>Colonia<input name="neighborhood" [(ngModel)]="form.neighborhood" /></label>
+    <label>Dirección<input name="address" [(ngModel)]="form.address" /></label>
+    <label>Recámaras<input name="bedrooms" type="number" min="0" step="1" [(ngModel)]="form.bedrooms" /></label>
+    <label>Baños<input name="bathrooms" type="number" min="0" step="1" [(ngModel)]="form.bathrooms" /></label>
+    <label>Estacionamientos<input name="parking" type="number" min="0" step="1" [(ngModel)]="form.parking_spaces" /></label>
+    <label>Construcción (m²)<input name="area" type="number" min="0" step="0.01" [(ngModel)]="form.area_m2" /></label>
+    <label>Terreno (m²)<input name="landArea" type="number" min="0" step="0.01" [(ngModel)]="form.land_area_m2" /></label>
+    <label>Descripción<textarea name="description" [(ngModel)]="form.description"></textarea></label>
+    <button type="submit">Guardar propiedad</button>
+    <a routerLink="/app/propiedades">Cancelar</a>
+  </form>
+</section>

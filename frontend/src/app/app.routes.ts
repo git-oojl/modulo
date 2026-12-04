@@ -1,11 +1,14 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
 import { agentsRoutes } from './features/agents/agents.routes';
 import { appointmentsRoutes } from './features/appointments/appointments.routes';
 import { LoginPageComponent } from './features/auth/pages/login-page/login-page.component';
 import { AccessRequestPageComponent } from './features/auth/pages/access-request-page/access-request-page.component';
 import { PrivacyNoticePageComponent } from './features/auth/pages/privacy-notice-page/privacy-notice-page.component';
 import { RequestConfirmationPageComponent } from './features/auth/pages/request-confirmation-page/request-confirmation-page.component';
+import { ProfilePageComponent } from './features/auth/pages/profile-page/profile-page.component';
 import { catalogRoutes } from './features/catalog/catalog.routes';
 import { closingsRoutes } from './features/closings/closings.routes';
 import { contactsRoutes } from './features/contacts/contacts.routes';
@@ -17,6 +20,8 @@ import { NotFoundPageComponent } from './features/system/pages/not-found-page/no
 import { OfflinePageComponent } from './features/system/pages/offline-page/offline-page.component';
 import { usersRoutes } from './features/users/users.routes';
 import { AppShellComponent } from './layout/app-shell/app-shell.component';
+
+const rootRedirect = () => inject(AuthService).isAuthenticated() ? '/app/dashboard' : '/login';
 
 /**
  * Internal routes live below /app and are protected at the shell boundary.
@@ -54,6 +59,7 @@ export const routes: Routes = [
       ...agentsRoutes,
       ...usersRoutes,
       ...settingsRoutes,
+      { path: 'perfil', component: ProfilePageComponent, title: 'Mi perfil | Modulo' },
       { path: 'sin-conexion', component: OfflinePageComponent, title: 'Sin conexión | Modulo' },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
@@ -63,6 +69,7 @@ export const routes: Routes = [
   { path: 'contactos', pathMatch: 'full', redirectTo: 'app/contactos' },
   { path: 'propiedades', pathMatch: 'full', redirectTo: 'app/propiedades' },
   { path: 'citas', pathMatch: 'full', redirectTo: 'app/citas' },
+  { path: '', pathMatch: 'full', redirectTo: rootRedirect },
   ...catalogRoutes,
   { path: '**', component: NotFoundPageComponent, title: 'No encontrada | Modulo' },
 ];

@@ -152,10 +152,9 @@
 .back-link {
   display: inline-block;
   margin: 18px 8px 0;
-  color: #a179b1;
+  color: inherit;
   font-size: 10px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 @media (max-width: 760px) {
   .request-page {

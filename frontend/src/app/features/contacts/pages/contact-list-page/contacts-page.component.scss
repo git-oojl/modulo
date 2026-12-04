@@ -138,7 +138,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  margin-bottom: 2.6rem;
+  margin-bottom: 1.5rem;
   flex-wrap: wrap;
 }
 
@@ -248,14 +248,15 @@ h1 {
   width: 100%;
   box-sizing: border-box;
   max-width: none;
-  grid-template-columns: minmax(20rem, 2fr) repeat(3, minmax(9rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.25rem;
 }
 
 .filters__field--search {
-  grid-column: auto;
+  flex: 1;
 }
+.filters__search-row { grid-column: 1 / -1; display: flex; gap: 1rem; align-items: flex-end; min-width: 0; }
 
 .filters__field {
   display: flex;
@@ -281,8 +282,8 @@ h1 {
   height: 39px;
   border: 0;
   border-radius: 8px;
-  outline-color: #c88abc;
-  background-color: #eeeef0;
+  outline-color: #666;
+  background-color: #eee;
   color: #333;
   font: inherit;
   font-size: 0.875rem;
@@ -300,7 +301,7 @@ h1 {
   gap: 10px;
   padding: 0 14px;
   border-radius: 8px;
-  background: #eeeef0;
+  background: #eee;
 }
 
 .filters__search-control svg {
@@ -344,7 +345,7 @@ h1 {
   border: 1px solid #dedee0;
   border-radius: 8px;
   background: #fff;
-  color: #4e3a4c;
+  color: #444;
   cursor: pointer;
   font: inherit;
   font-size: 0.875rem;
@@ -352,9 +353,9 @@ h1 {
 }
 
 .filters__clear:hover {
-  border-color: #c89bd2;
-  background: #f7eff6;
-  color: #790069;
+  border-color: #aaa;
+  background: #f5f5f5;
+  color: #222;
 }
 
 .contacts-table__surface {
@@ -384,7 +385,7 @@ td {
 }
 
 tbody td:first-child {
-  color: #16002f;
+  color: #1a1a1a;
   font-weight: 700;
 }
 

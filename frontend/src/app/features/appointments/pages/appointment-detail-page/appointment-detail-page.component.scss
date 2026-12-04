@@ -1,3 +1,6 @@
-:host {
-  display: block;
-}
+@use '../../../../shared/styles/record-detail';
+.property-image { width: 100%; height: 155px; display: block; object-fit: cover; border-radius: 8px; margin-bottom: .9rem; }
+.property-warning { min-height: 110px; display: grid; place-content: center; text-align: center; background: #f8f6f8; border-radius: 8px; color: #777078; font-size: .8rem; line-height: 1.5; padding: 1rem; margin-bottom: .9rem; }
+.property-warning span { font-size: 1.6rem; color: #9b929c; }
+.property-warning p { margin: .3rem 0 0; }
+.property-link { margin-top: .9rem; }

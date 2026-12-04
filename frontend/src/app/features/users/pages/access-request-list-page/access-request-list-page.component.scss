@@ -11,9 +11,12 @@
   padding: clamp(28px, 5vw, 64px) clamp(22px, 4vw, 56px);
 }
 .page-header {
-  position: relative;
-  margin-bottom: 52px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
 }
 .breadcrumb {
   position: absolute;
@@ -28,10 +31,12 @@
 }
 .page-header h1 {
   margin: 0;
-  font-size: clamp(28px, 3vw, 42px);
-  font-weight: 800;
-  letter-spacing: 0.025em;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 700;
+  letter-spacing: -.02em;
 }
+.back-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 17px; border: 1px solid #ded6e0; border-radius: 8px; background: white; color: #5a475d; font-size: .85rem; font-weight: 600; }
+.back-button:hover { border-color: #c89bd2; background: #f8f0f7; }
 .demo-note {
   margin: 10px 0 0;
   color: #78737e;
@@ -39,7 +44,20 @@
 }
 .requests-section {
   width: 100%;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid #eee8ef;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(51 32 56 / 5%);
 }
+.approval-card { margin-bottom: 20px; padding: 24px; background: #fff; border: 1px solid #eee8ef; border-radius: 12px; }
+.approval-card h2 { margin: 0; font-size: 1rem; }
+.approval-card p { color: #756f78; font-size: .85rem; }
+.approval-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end; }
+.approval-form label { display: grid; gap: .4rem; font-size: .8rem; font-weight: 600; }
+.approval-form input, .approval-form select { min-height: 42px; width: 100%; padding: 0 .75rem; border: 1px solid #dedede; border-radius: 8px; font: inherit; }
+.approval-form button { min-height: 42px; padding: 0 .8rem; border: 1px solid #dedede; border-radius: 8px; background: white; color: #443c46; cursor: pointer; }
+.approval-form button:disabled { opacity: .5; cursor: not-allowed; }
 .section-heading {
   display: flex;
   align-items: center;
@@ -63,15 +81,15 @@
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: #e9e5ed;
+  background: #eee;
   color: #5e5964;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .filters button.active {
-  background: #d9cbe0;
-  color: #49414f;
+  background: #d5d5d5;
+  color: #333;
 }
 .filters button:focus-visible,
 .row-actions button:focus-visible {
@@ -89,8 +107,9 @@
 }
 .table-scroll {
   overflow-x: auto;
-  border-radius: 12px;
-  background: #e5deea;
+  border: 1px solid #eee8ef;
+  border-radius: 10px;
+  background: #fff;
 }
 table {
   width: 100%;
@@ -99,13 +118,13 @@ table {
   text-align: left;
 }
 thead {
-  background: #d2ccd8;
+  background: #f8f5f9;
 }
 th {
   height: 48px;
   padding: 0 18px;
-  color: #55515a;
-  font-size: 12px;
+  color: #7a6d7c;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.035em;
   text-transform: uppercase;
@@ -113,8 +132,9 @@ th {
 td {
   height: 74px;
   padding: 12px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.42);
-  font-size: 13px;
+  border-top: 1px solid #f0ecf1;
+  color: #443c46;
+  font-size: 14px;
 }
 .applicant-cell strong,
 .applicant-cell span {
@@ -139,12 +159,12 @@ td {
   font-size: 12px;
 }
 .status.aprobada {
-  background: #d6c5dd;
-  color: #614e69;
+  background: #e6f4ed;
+  color: #276b49;
 }
 .status.rechazada {
-  background: #d8c9cc;
-  color: #79585e;
+  background: #f7e8ea;
+  color: #9a3541;
 }
 .row-actions {
   display: flex;
@@ -168,10 +188,10 @@ td {
   transform: translateY(-1px);
 }
 .approve {
-  background: #cdb8d6;
+  background: #e6f4ed;
 }
 .reject {
-  background: #cbc7d0;
+  background: #f7e8ea;
 }
 .processed {
   color: #77717d;
@@ -195,7 +215,7 @@ td {
   }
   .page-header h1 {
     max-width: 420px;
-    margin: 0 auto;
+    margin: 0;
     font-size: 28px;
   }
   .demo-note {

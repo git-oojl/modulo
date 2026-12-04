@@ -10,6 +10,8 @@ from .models import Appointment
 def complete_appointment(*, appointment, result, actor, next_follow_up_at=None, follow_up_note=""):
     """Complete a visit and keep both its result and any follow-up in CRM history."""
     appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
+    if appointment.status not in {Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED}:
+        raise ValueError("Solo se pueden completar citas programadas o confirmadas.")
     appointment.status = Appointment.Status.COMPLETED
     appointment.result = result
     appointment.full_clean()

@@ -1,5 +1,8 @@
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+import json
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
@@ -24,21 +27,29 @@ class Command(BaseCommand):
         organization = Organization.objects.first()
         if organization is None:
             organization = Organization.objects.create(
-                name="Modulo Bienes Raíces Baja California · DEMO",
-                legal_name="Modulo Bienes Raíces Baja California, S.A. de C.V. · DEMO",
+                name="Modulo Bienes Raíces Baja California",
+                legal_name="Modulo Bienes Raíces Baja California, S.A. de C.V.",
                 timezone="America/Tijuana",
                 default_language="es-MX",
                 currency="MXN",
-                public_catalogue_enabled=True,
+                public_catalogue_enabled=False,
+                monthly_sales_target=5,
             )
+        if organization.name == "Modulo Bienes Raíces Baja California · DEMO":
+            organization.name = "Modulo Bienes Raíces Baja California"
+            if organization.legal_name == "Modulo Bienes Raíces Baja California, S.A. de C.V. · DEMO":
+                organization.legal_name = "Modulo Bienes Raíces Baja California, S.A. de C.V."
+            organization.save(update_fields=("name", "legal_name", "updated_at"))
         sources = self.seed_sources()
         users = self.seed_users()
         properties = self.seed_properties(users)
+        photographed_count = self.seed_photographed_properties(users)
         contacts = self.seed_contacts(users, sources)
         self.seed_relationships(contacts, properties, users, reference_day)
         self.seed_appointments(contacts, properties, users, sources, reference_day)
         self.seed_closings(contacts, properties, users, reference_day)
-        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties)} propiedades y {len(contacts)} contactos."))
+        historical_count = self.seed_dashboard_examples(contacts, users, sources, reference_day)
+        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties) + photographed_count + historical_count} propiedades y {len(contacts)} contactos."))
         self.stdout.write("Contraseña de todas las cuentas demo: DemoPassword123!")
         self.stdout.write("Accesos: admin.demo, gerencia.demo, camila.ramos, diego.mendoza, sofia.soto y mateo.ruiz.")
 
@@ -48,7 +59,7 @@ class Command(BaseCommand):
 
     def seed_users(self):
         definitions = (
-            ("admin.demo", "Valentina", "Ortega", "administracion.demo@example.test", User.Role.ADMIN, "+52 664 555 0100", "ADM-0001"),
+            ("admin.demo", "Admin", "", "administracion.demo@example.test", User.Role.ADMIN, "+52 664 555 0100", "ADM-0001"),
             ("gerencia.demo", "Mariana", "Cortés", "gerencia.demo@example.test", User.Role.MANAGER, "+52 664 555 0101", "GER-0001"),
             ("camila.ramos", "Camila", "Ramos", "camila.ramos@example.test", User.Role.ADVISOR, "+52 664 555 0102", "BC-ASE-1042"),
             ("diego.mendoza", "Diego", "Mendoza", "diego.mendoza@example.test", User.Role.ADVISOR, "+52 664 555 0103", "BC-ASE-1187"),
@@ -57,8 +68,10 @@ class Command(BaseCommand):
         )
         users = {}
         for username, first_name, last_name, email, role, phone, license_number in definitions:
-            user, _ = User.objects.get_or_create(username=username)
-            user.first_name, user.last_name, user.email, user.role = first_name, last_name, email, role
+            user, created = User.objects.get_or_create(username=username)
+            if username != "admin.demo" or created or (user.first_name, user.last_name) == ("Valentina", "Ortega"):
+                user.first_name, user.last_name = first_name, last_name
+            user.email, user.role = email, role
             user.is_active = True
             user.is_staff = role in {User.Role.ADMIN, User.Role.MANAGER}
             user.is_superuser = role == User.Role.ADMIN
@@ -95,28 +108,69 @@ class Command(BaseCommand):
             defaults = {
                     "description": description, "type": type, "operation": operation, "status": status, "price": Decimal(price), "currency": "MXN", "country": "México", "state": "Baja California", "city": city, "neighborhood": neighborhood,
                     "address": f"Dirección privada de {neighborhood}, {city}", "public_location": f"{neighborhood}, {city}", "bedrooms": bedrooms, "bathrooms": bathrooms, "parking_spaces": parking, "area_m2": Decimal(area) if area else None, "land_area_m2": Decimal(land_area) if land_area else None,
-                    "features": ["Datos sintéticos", "Demo", "Visita con cita previa"], "advisor": users[advisor], "is_public": is_public,
+                    "features": ["Visita con cita previa"], "advisor": users[advisor], "is_public": is_public,
             }
+            old_clean_title = title.removeprefix("DEMO · ")
+            clean_title = f"{old_clean_title}, {city}"
             property = Property.objects.filter(title__in=(title, *legacy_titles.get(key, ()))).first()
+            if not property:
+                property = Property.objects.filter(title__in=(clean_title, old_clean_title), advisor=users[advisor]).first()
             if property:
                 for field, value in defaults.items():
                     setattr(property, field, value)
-                property.title = title
+                property.title = clean_title
                 property.save()
             else:
-                property = Property.objects.create(title=title, **defaults)
+                property = Property.objects.create(title=clean_title, **defaults)
             self.ensure_cover(property, key)
             properties[key] = property
         return properties
 
     def ensure_cover(self, property, key):
-        if property.media.filter(is_cover=True).exists():
-            return
-        colors = {"casa": "#14532d", "depa": "#1d4ed8", "loft": "#0f766e", "terreno": "#a16207", "oficina": "#5b21b6", "local": "#9f1239"}
-        color = next((value for prefix, value in colors.items() if key.startswith(prefix)), "#334155")
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="{color}"/><text x="80" y="450" fill="white" font-family="Arial" font-size="58">Modulo · {key}</text><text x="80" y="525" fill="white" font-family="Arial" font-size="28">Imagen sintética de demostración</text></svg>'
-        media = PropertyMedia(property=property, alt_text=f"Imagen de demostración: {property.title}", sort_order=0, is_cover=True)
-        media.file.save(f"demo-{key}.svg", ContentFile(svg.encode("utf-8")), save=True)
+        # Retira únicamente registros de las antiguas portadas generadas por esta semilla.
+        for media in property.media.filter(is_cover=True):
+            name = Path(media.file.name).name
+            if name.startswith(f"demo-{key}") and name.endswith(".svg") and media.alt_text.startswith(("Imagen de demostración:", "Imagen de ")):
+                media.delete()
+
+    def seed_photographed_properties(self, users):
+        root = Path(__file__).resolve().parents[2] / "seed_photos"
+        definitions = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        for index, item in enumerate(definitions):
+            key, title = item["key"], item["title"]
+            city, neighborhood = item["city"], item["neighborhood"]
+            price = Decimal(item["price"]) if item["price"] != "0" else Decimal(2250000 + index * 137500)
+            existing = Property.objects.filter(media__file__contains=f"seed-{key}-").distinct().first()
+            if legacy_title := item.get("legacy_title"):
+                if existing and existing.title == legacy_title and not Property.objects.filter(title=title, advisor=existing.advisor).exclude(pk=existing.pk).exists():
+                    existing.title = title
+                    existing.save(update_fields=("title",))
+                    for media in existing.media.filter(file__contains=f"seed-{key}-"):
+                        prefix = f"{legacy_title} - foto "
+                        if media.alt_text.startswith(prefix) and media.alt_text[len(prefix):].isdigit():
+                            media.alt_text = f"{title} - foto {media.alt_text[len(prefix):]}"
+                            media.save(update_fields=("alt_text",))
+            property = existing
+            if not property:
+                property, _ = Property.objects.get_or_create(title=title, advisor=users[item["advisor"]], defaults={
+                    "description": "Fotografías de la propiedad. Precio y tipo de operación de ejemplo; confirmar antes de publicar.", "type": item["kind"],
+                    "operation": item["operation"], "status": Property.Status.ACTIVE, "price": price,
+                    "currency": "MXN", "country": "México", "state": "Baja California", "city": city,
+                    "neighborhood": neighborhood, "public_location": f"{neighborhood}, {city}" if city != "Por confirmar" else neighborhood, "is_public": False,
+                })
+            photos = [root / key / name for name in item["photos"]]
+            if not photos:
+                raise RuntimeError(f"Faltan fotografías de semilla para {key} en {root}.")
+            for photo_index, photo in enumerate(photos):
+                if not photo.is_file():
+                    raise RuntimeError(f"Falta la fotografía de semilla {photo}.")
+                filename = f"seed-{key}-{photo.stem}.webp"
+                if property.media.filter(file__endswith=filename).exists():
+                    continue
+                media = PropertyMedia(property=property, alt_text=f"{title} - foto {photo_index + 1}", sort_order=photo_index,
+                                      is_cover=not property.media.filter(is_cover=True).exists())
+                media.file.save(filename, ContentFile(photo.read_bytes()), save=True)
+        return len(definitions)
 
     def seed_contacts(self, users, sources):
         definitions = (
@@ -182,6 +236,47 @@ class Command(BaseCommand):
             property.status = Property.Status.CLOSED
             property.is_public = False
             property.save(update_fields=("status", "is_public", "updated_at"))
+
+    def seed_dashboard_examples(self, contacts, users, sources, reference_day):
+        advisors = ("camila.ramos", "diego.mendoza", "sofia.soto", "mateo.ruiz")
+        contact_keys = ("andrea-vega", "bruno-castro", "carla-lopez", "hector-solis", "gabriela-ruiz", "ines-bernal")
+        neighborhoods = ("Cacho", "Zona Río", "Otay", "La Mesa", "Santa Fe", "Playas de Tijuana")
+        for index, neighborhood in enumerate(neighborhoods):
+            advisor = users[advisors[index % len(advisors)]]
+            contact = contacts[contact_keys[index]]
+            title = f"Casa en {neighborhood}, Tijuana"
+            old_title = f"{title} (operación histórica)"
+            property = Property.objects.filter(title=old_title, advisor=advisor).first()
+            if property:
+                property.title = title
+                property.save(update_fields=("title",))
+                property.closings.filter(notes="Operación histórica de muestra.").update(notes="Operación de compraventa registrada.")
+            else:
+                property, _ = Property.objects.get_or_create(title=title, advisor=advisor, defaults={
+                    "type": "casa", "operation": "venta", "status": Property.Status.ACTIVE,
+                    "price": Decimal(2200000 + index * 475000), "currency": "MXN",
+                    "city": "Tijuana", "state": "Baja California", "neighborhood": neighborhood,
+                })
+            if not Closing.objects.filter(property=property, status=Closing.Status.CURRENT).exists():
+                month_index = reference_day.year * 12 + reference_day.month - 1 - index
+                year, month = divmod(month_index, 12)
+                closed_on = reference_day.replace(year=year, month=month + 1, day=min(reference_day.day, 10))
+                register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación de compraventa registrada.", "commission": {"percentage": Decimal("5")}}, actor=users["gerencia.demo"])
+        available_properties = list(Property.objects.filter(status=Property.Status.ACTIVE).order_by("title"))
+        for index in range(18):
+            advisor = users[advisors[index % len(advisors)]]
+            contact = contacts[contact_keys[index % len(contact_keys)]]
+            note = f"Visita de seguimiento {index + 1}."
+            offset = index - 10
+            Appointment.objects.get_or_create(contact=contact, notes=note, defaults={
+                "advisor": advisor, "source": sources["recomendacion"], "purpose": Appointment.Purpose.VISIT,
+                "property": available_properties[index % len(available_properties)] if available_properties else None,
+                "status": Appointment.Status.COMPLETED if offset < 0 else Appointment.Status.SCHEDULED,
+                "starts_at": timezone.make_aware(datetime.combine(reference_day + timedelta(days=offset), time(11)), ZoneInfo("America/Tijuana")),
+                "ends_at": timezone.make_aware(datetime.combine(reference_day + timedelta(days=offset), time(12)), ZoneInfo("America/Tijuana")),
+                "result": "Visita realizada." if offset < 0 else "", "created_by": users["gerencia.demo"],
+            })
+        return len(neighborhoods)
 
     @staticmethod
     def moment(reference_day, offset, hour):

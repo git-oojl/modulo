@@ -38,7 +38,7 @@
       <select class="filter-select" [(ngModel)]="filtroOperacion" (change)="reiniciarPagina()">
         <option value="">Todas</option>
         @for (op of operacionesUnicas; track op) {
-          <option [value]="op">{{ op }}</option>
+          <option [value]="op">{{ op | displayLabel }}</option>
         }
       </select>
     </label>
@@ -48,7 +48,7 @@
       <select class="filter-select" [(ngModel)]="filtroTipo" (change)="reiniciarPagina()">
         <option value="">Todos</option>
         @for (tipo of tiposUnicos; track tipo) {
-          <option [value]="tipo">{{ tipo }}</option>
+          <option [value]="tipo">{{ tipo | displayLabel }}</option>
         }
       </select>
     </label>
@@ -63,32 +63,31 @@
       </select>
     </label>
 
-    <label class="filter-field filter-field--search">
-      <span>Búsqueda</span>
-      <div class="search-local">
-        <i class="fa-solid fa-magnifying-glass" style="color: #999"></i>
-        <input
-          type="text"
-          placeholder="Clave, dirección o título..."
-          [(ngModel)]="filtroBusqueda"
-          (input)="reiniciarPagina()"
-        />
-      </div>
-    </label>
+    <div class="search-row">
+      <label class="filter-field filter-field--search">
+        <span>Búsqueda</span>
+        <div class="search-local">
+          <i class="fa-solid fa-magnifying-glass" style="color: #999"></i>
+          <input
+            type="text"
+            placeholder="Clave, dirección o título..."
+            [(ngModel)]="filtroBusqueda"
+            (input)="reiniciarPagina()"
+          />
+        </div>
+      </label>
+      <div class="filters-footer"><button class="btn-clear" type="button" (click)="limpiarFiltros()">Limpiar</button></div>
+    </div>
   </div>
 
-  <div class="filters-footer">
-    <button class="btn-clear" type="button" (click)="limpiarFiltros()">
-      Limpiar
-    </button>
-  </div>
-
+  @if (loading) { <p role="status">Cargando propiedades…</p> }
+  @if (loadError) { <p role="alert">{{ loadError }} <button type="button" (click)="loadProperties()">Reintentar</button></p> }
   <!-- TABLA -->
   <div class="table-container">
     <table>
+      <colgroup><col style="width: 38%" /><col style="width: 13%" /><col style="width: 18%" /><col style="width: 16%" /><col style="width: 15%" /></colgroup>
       <thead>
         <tr>
-          <th>CLAVE</th>
           <th>DIRECCIÓN</th>
           <th>TIPO</th>
           <th>PRECIO</th>
@@ -99,15 +98,16 @@
       <tbody>
         @for (prop of propiedadesPaginadas; track prop.clave) {
           <tr>
-            <td>{{ prop.clave }}</td>
             <td>
-              <div class="prop-title">{{ prop.titulo }}</div>
+              @if (prop.imagen) { <img [src]="prop.imagen" [alt]="prop.titulo" loading="lazy" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px; float: left; margin-right: 12px" /> }
+              <div class="prop-title"><a [routerLink]="['/app/propiedades', prop.id]">{{ prop.titulo }}</a></div>
               <div class="prop-sub">{{ prop.direccion }}</div>
             </td>
-            <td>{{ prop.tipo }}</td>
+            <td>{{ prop.tipo | displayLabel }}</td>
             <td>{{ prop.precio }}</td>
             <td>{{ prop.agente }}</td>
             <td class="actions">
+              <a class="action-icon" [routerLink]="['/app/propiedades', prop.id]" [attr.aria-label]="'Ver propiedad ' + prop.titulo" title="Ver propiedad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg></a>
               <!-- BOTONES EDITAR Y ELIMINAR -->
               <button
                 class="action-icon action-icon--edit"
@@ -129,8 +129,8 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" style="text-align: center; padding: 20px; color: #777">
-              No se encontraron propiedades con esos filtros.
+            <td colspan="5" style="text-align: center; padding: 20px; color: #777">
+              {{ loading ? 'Cargando propiedades…' : loadError ? 'No se pudo cargar el inventario.' : 'No se encontraron propiedades con esos filtros.' }}
             </td>
           </tr>
         }

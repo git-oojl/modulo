@@ -1,3 +1,10 @@
-:host {
-  display: block;
-}
+@use '../../../../shared/styles/record-detail';
+.item-list { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+.item-list li { border-bottom: 1px solid #eee; padding-bottom: .85rem; min-width: 0; }
+.item-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.item-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; align-items: baseline; }
+.item-heading strong { font-size: .85rem; }
+.muted { font-size: .76rem; color: #817984; }
+.note { margin: .3rem 0 0; color: #68606b; font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.follow-action { margin-top: .6rem; min-height: 34px; }
+.record-page a:not(.button):not(.back) { color: inherit; }
