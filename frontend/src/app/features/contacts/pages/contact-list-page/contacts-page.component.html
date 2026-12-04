@@ -246,7 +246,7 @@
   }
 
   <dialog #noteDialog class="contact-dialog note-dialog" aria-labelledby="contact-note-title" (close)="selectedNote = null">
-    <h2 id="contact-note-title">Nota de {{ selectedNote?.name }} {{ selectedNote?.surname }}</h2>
+    <h2 id="contact-note-title">Nota: {{ selectedNote?.name }} {{ selectedNote?.surname }}</h2>
     <p class="note-dialog__text">{{ selectedNote?.notes }}</p>
     <div class="contact-dialog__actions"><a class="note-dialog__edit" [routerLink]="['/app/contactos', selectedNote?.id, 'editar']" (click)="noteDialog.close()">Editar contacto</a><button class="contacts__cancel-button" type="button" autofocus (click)="noteDialog.close()">Cerrar</button></div>
   </dialog>
