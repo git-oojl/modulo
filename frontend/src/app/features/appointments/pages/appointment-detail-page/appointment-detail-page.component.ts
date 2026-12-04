@@ -1,3 +1,4 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { AppointmentDto, AppointmentsApiService } from '../../data-access/appoin
 
 @Component({
   selector: 'app-appointment-detail-page',
-  imports: [RouterLink, DatePipe],
+  imports: [DisplayLabelPipe, RouterLink, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './appointment-detail-page.component.html',
   styleUrl: './appointment-detail-page.component.scss',

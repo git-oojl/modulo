@@ -38,7 +38,7 @@
       <select class="filter-select" [(ngModel)]="filtroOperacion" (change)="reiniciarPagina()">
         <option value="">Todas</option>
         @for (op of operacionesUnicas; track op) {
-          <option [value]="op">{{ op }}</option>
+          <option [value]="op">{{ op | displayLabel }}</option>
         }
       </select>
     </label>
@@ -48,7 +48,7 @@
       <select class="filter-select" [(ngModel)]="filtroTipo" (change)="reiniciarPagina()">
         <option value="">Todos</option>
         @for (tipo of tiposUnicos; track tipo) {
-          <option [value]="tipo">{{ tipo }}</option>
+          <option [value]="tipo">{{ tipo | displayLabel }}</option>
         }
       </select>
     </label>
@@ -105,7 +105,7 @@
               <div class="prop-title"><a [routerLink]="['/app/propiedades', prop.id]">{{ prop.titulo }}</a></div>
               <div class="prop-sub">{{ prop.direccion }}</div>
             </td>
-            <td>{{ prop.tipo }}</td>
+            <td>{{ prop.tipo | displayLabel }}</td>
             <td>{{ prop.precio }}</td>
             <td>{{ prop.agente }}</td>
             <td class="actions">

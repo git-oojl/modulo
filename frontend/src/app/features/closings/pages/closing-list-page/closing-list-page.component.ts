@@ -1,3 +1,5 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
+import { formatMoney, formatNumber } from '../../../../shared/formatting/format-number';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +11,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 @Component({
   selector: 'app-closing-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, RouterLink],
+  imports: [DisplayLabelPipe, CommonModule, FormsModule, MatIconModule, RouterLink],
   templateUrl: './closing-list-page.component.html',
   styleUrl: './closing-list-page.component.scss',
 })
@@ -67,8 +69,8 @@ export class ClosingListPageComponent {
   }
 
   private toRow(item: ClosingDto) {
-    const commission = item.commission?.amount ?? '—';
-    const percentage = item.commission?.percentage ? ' (' + item.commission.percentage + '%)' : '';
-    return { id: item.id, fecha: new Date(item.closed_on).toLocaleDateString('es-MX'), propiedad: item.property_detail?.title ?? item.property, contacto: item.contact_detail?.name ?? item.contact, asesor: item.advisor.display_name, operation: item.operation, tipoOperacion: item.operation === 'venta' ? 'Venta' : 'Renta', monto: item.amount + ' ' + item.currency, comision: commission + percentage, status: item.status, estadoComision: item.commission?.status ?? 'pendiente' };
+    const commission = formatMoney(item.commission?.amount, item.currency);
+    const percentage = item.commission?.percentage ? ' (' + formatNumber(item.commission.percentage) + '%)' : '';
+    return { id: item.id, fecha: new Date(item.closed_on).toLocaleDateString('es-MX'), propiedad: item.property_detail?.title ?? item.property, contacto: item.contact_detail?.name ?? item.contact, asesor: item.advisor.display_name, operation: item.operation, tipoOperacion: item.operation === 'venta' ? 'Venta' : 'Renta', monto: formatMoney(item.amount, item.currency), comision: commission + percentage, status: item.status, estadoComision: item.commission?.status ?? 'pendiente' };
   }
 }

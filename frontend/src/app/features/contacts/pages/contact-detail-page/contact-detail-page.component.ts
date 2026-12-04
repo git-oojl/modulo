@@ -1,9 +1,10 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ContactDto, ContactsApiService } from '../../data-access/contacts-api.service';
 
-@Component({ selector: 'app-contact-detail-page', imports: [RouterLink, DatePipe], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './contact-detail-page.component.html', styleUrl: './contact-detail-page.component.scss' })
+@Component({ selector: 'app-contact-detail-page', imports: [DisplayLabelPipe, RouterLink, DatePipe], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './contact-detail-page.component.html', styleUrl: './contact-detail-page.component.scss' })
 export class ContactDetailPageComponent {
   private readonly api = inject(ContactsApiService); private readonly route = inject(ActivatedRoute);
   readonly contact = signal<ContactDto | null>(null); readonly error = signal('');

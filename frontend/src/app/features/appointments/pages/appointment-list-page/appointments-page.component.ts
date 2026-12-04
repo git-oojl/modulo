@@ -1,3 +1,4 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { AppointmentsApiService, AppointmentDto } from '../../data-access/appoin
 @Component({
   selector: 'app-appointments-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, RouterLink],
+  imports: [DisplayLabelPipe, CommonModule, FormsModule, MatIconModule, RouterLink],
   templateUrl: './appointments-page.component.html',
   styleUrl: './appointments-page.component.scss',
 })

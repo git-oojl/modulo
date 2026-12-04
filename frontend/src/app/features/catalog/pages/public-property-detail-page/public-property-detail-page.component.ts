@@ -1,10 +1,13 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
+import { formatMoney } from '../../../../shared/formatting/format-number';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PublicCatalogueApiService } from '../../data-access/public-catalogue-api.service';
 
-@Component({ selector: 'app-public-property-detail-page', imports: [FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './public-property-detail-page.component.html', styleUrl: './public-property-detail-page.component.scss' })
+@Component({ selector: 'app-public-property-detail-page', imports: [DisplayLabelPipe, FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './public-property-detail-page.component.html', styleUrl: './public-property-detail-page.component.scss' })
 export class PublicPropertyDetailPageComponent {
+  readonly formatMoney = formatMoney;
   private readonly api = inject(PublicCatalogueApiService); private readonly route = inject(ActivatedRoute);
   readonly property = signal<any>(null); readonly error = signal(''); readonly sent = signal(false);
   form = { name: '', phone: '', email: '', message: '', privacy_accepted: false };

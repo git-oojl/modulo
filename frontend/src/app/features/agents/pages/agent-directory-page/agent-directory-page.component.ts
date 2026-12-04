@@ -1,9 +1,10 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AgentsApiService } from '../../data-access/agents-api.service';
 import { UserReference } from '../../../../core/api/api.models';
 @Component({
   selector: 'app-agent-directory-page',
-  imports: [],
+  imports: [DisplayLabelPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agent-directory-page.component.html',
   styleUrl: './agent-directory-page.component.scss',

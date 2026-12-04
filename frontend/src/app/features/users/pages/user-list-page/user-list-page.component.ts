@@ -1,3 +1,4 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { UserDto, UsersApiService } from '../../data-access/users-api.service';
 @Component({
   selector: 'app-user-list-page',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [DisplayLabelPipe, CommonModule, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-list-page.component.html',
   styleUrl: './user-list-page.component.scss',

@@ -1,3 +1,4 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { UsersApiService, AccessRequestDto } from '../../data-access/users-api.service';
@@ -6,7 +7,7 @@ type RequestFilter = 'pendientes' | 'todas';
 
 @Component({
   selector: 'app-access-request-list-page',
-  imports: [CommonModule],
+  imports: [DisplayLabelPipe, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './access-request-list-page.component.html',
   styleUrl: './access-request-list-page.component.scss',

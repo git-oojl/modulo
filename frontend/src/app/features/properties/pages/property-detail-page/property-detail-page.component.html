@@ -1,17 +1,30 @@
-<section class="placeholder">
+<main class="property-page">
   @if (property(); as item) {
-    <h1>{{ item.title }}</h1>
-    <p>{{ item.type }} · {{ item.operation }} · {{ item.status }}</p>
-    <p>{{ item.price }} {{ item.currency }} · {{ item.city }} {{ item.neighborhood }}</p>
-    <p>{{ item.description || 'Sin descripción.' }}</p>
-    <p>Responsable: {{ item.advisor?.display_name || 'Sin asignar' }}</p>
-    <p>Visibilidad pública: {{ item.is_public ? 'Publicada' : 'Interna' }}</p>
-    <h2>Medios</h2>
-    <div class="property-gallery">@for (media of item.media; track media.id) { <a [href]="media.file" target="_blank" rel="noopener">@if (!media.file.toLowerCase().includes('.pdf')) { <img [src]="media.file" [alt]="media.alt_text || item.title" loading="lazy" /> } @else { {{ media.alt_text || 'Documento de propiedad' }} }</a> } @empty { <p>Sin medios adjuntos.</p> }</div>
-    <a [routerLink]="['/app/propiedades', item.id, 'editar']">Editar propiedad</a>
-  } @else {
-    <h1>Detalle de propiedad</h1>
-    <p>{{ error() || 'Cargando…' }}</p>
-  }
-  <p><a routerLink="/app/propiedades">Volver al inventario</a></p>
-</section>
+    <div class="breadcrumb"><a routerLink="/app/propiedades">Propiedades</a><span aria-hidden="true">/</span><span>Detalle</span></div>
+    <header class="page-header">
+      <div><p class="eyebrow">Detalle de propiedad</p><h1>{{ item.title }}</h1><p class="location"><span aria-hidden="true">⌖</span> {{ item.public_location || item.address || item.city }}</p><div class="tags"><span class="tag">{{ item.type | displayLabel }}</span><span class="tag">{{ item.operation | displayLabel }}</span><span class="tag tag--status" [attr.data-status]="item.status">{{ item.status | displayLabel }}</span></div></div>
+      <div class="actions"><a class="button button--secondary" routerLink="/app/propiedades">← Volver al inventario</a><a class="button button--primary" [routerLink]="['/app/propiedades', item.id, 'editar']">Editar propiedad</a></div>
+    </header>
+    <div class="detail-layout">
+      <div class="detail-main">
+        <section class="card gallery-card" aria-labelledby="gallery-title">
+          <div class="section-heading"><div><p class="eyebrow">Imágenes</p><h2 id="gallery-title">Galería</h2></div><span class="muted">{{ photos.length }} {{ photos.length === 1 ? 'foto' : 'fotos' }}</span></div>
+          @if (photos.length) {
+            <div class="gallery-grid" [class.gallery-grid--single]="photos.length === 1"><button type="button" class="photo photo--main" (click)="openViewer(0)" aria-label="Abrir galería de fotos"><img [src]="photos[0].file" [alt]="photos[0].alt_text || item.title" /></button>@if (photos.length > 1) { <div class="gallery-thumbnails">@for (photo of photos.slice(1, 5); track photo.id; let i = $index) { <button type="button" class="photo" (click)="openViewer(i + 1)" [attr.aria-label]="'Ver foto ' + (i + 2)"><img [src]="photo.file" [alt]="photo.alt_text || item.title" loading="lazy" />@if (i === 3 && photos.length > 5) { <span class="photo-more">+{{ photos.length - 5 }} fotos</span> }</button> }</div> }</div>
+            <button type="button" class="gallery-open" (click)="openViewer(0)">Ver todas las fotos →</button>
+          } @else { <div class="empty-gallery"><span aria-hidden="true">▧</span><p>Esta propiedad aún no tiene fotografías.</p></div> }
+        </section>
+        <section class="card" aria-labelledby="description-title"><div class="section-heading"><div><p class="eyebrow">La propiedad</p><h2 id="description-title">Descripción</h2></div></div><p class="description">{{ item.description || 'Sin descripción registrada.' }}</p></section>
+        <section class="card" aria-labelledby="details-title"><div class="section-heading"><div><p class="eyebrow">Información</p><h2 id="details-title">Características</h2></div></div><dl class="facts"><div><dt>Recámaras</dt><dd>{{ formatNumber(item.bedrooms) }}</dd></div><div><dt>Baños</dt><dd>{{ formatNumber(item.bathrooms) }}</dd></div><div><dt>Estacionamientos</dt><dd>{{ formatNumber(item.parking_spaces) }}</dd></div><div><dt>Construcción</dt><dd>{{ item.area_m2 !== null ? formatNumber(item.area_m2) + ' m²' : '—' }}</dd></div><div><dt>Terreno</dt><dd>{{ item.land_area_m2 !== null ? formatNumber(item.land_area_m2) + ' m²' : '—' }}</dd></div></dl>@if (item.features.length) { <div class="feature-list">@for (feature of item.features; track $index) { <span>{{ feature }}</span> }</div> }</section>
+        @if (documents.length) { <section class="card"><div class="section-heading"><div><p class="eyebrow">Archivos</p><h2>Documentos</h2></div></div><ul class="documents">@for (document of documents; track document.id) { <li><a [href]="document.file" target="_blank" rel="noopener">{{ document.alt_text || 'Documento de propiedad' }} ↗</a></li> }</ul></section> }
+      </div>
+      <aside class="detail-sidebar">
+        <section class="card price-card"><p class="eyebrow">Precio de {{ item.operation }}</p><p class="price">{{ formatMoney(item.price, item.currency) }}</p><p class="muted">{{ item.operation === 'renta' ? 'Renta' : 'Venta' }}</p></section>
+        <section class="card"><p class="eyebrow">Responsable</p><div class="advisor"><span class="avatar">{{ (item.advisor?.display_name || 'S').charAt(0) }}</span><div><strong>{{ item.advisor?.display_name || 'Sin asignar' }}</strong><p class="muted">Asesor de la propiedad</p></div></div></section>
+        <section class="card"><p class="eyebrow">Ubicación</p><h2 class="sidebar-title">{{ item.neighborhood || item.city }}</h2><p class="muted">{{ item.city }}{{ item.state ? ', ' + item.state : '' }}</p>@if (item.address) { <p class="address">{{ item.address }}</p> }</section>
+        <section class="card visibility"><div><p class="eyebrow">Visibilidad</p><strong>{{ item.is_public ? 'Pública' : 'Interna' }}</strong></div><span class="visibility-dot" [class.visibility-dot--public]="item.is_public"></span></section>
+      </aside>
+    </div>
+    <dialog #viewer class="viewer" (keydown.arrowleft)="movePhoto(-1)" (keydown.arrowright)="movePhoto(1)" aria-label="Galería de la propiedad">@if (photos[selectedPhoto()]; as photo) { <div class="viewer-header"><span>{{ selectedPhoto() + 1 }} / {{ photos.length }}</span><button type="button" class="viewer-close" (click)="viewer.close()" aria-label="Cerrar galería" autofocus>×</button></div><div class="viewer-content"><button type="button" class="viewer-nav" (click)="movePhoto(-1)" aria-label="Foto anterior">‹</button><img [src]="photo.file" [alt]="photo.alt_text || item.title" /><button type="button" class="viewer-nav" (click)="movePhoto(1)" aria-label="Foto siguiente">›</button></div><p class="viewer-caption">{{ photo.alt_text || item.title }}</p> }</dialog>
+  } @else { <div class="card state-card"><h1>Detalle de propiedad</h1><p [attr.role]="error() ? 'alert' : 'status'">{{ error() || 'Cargando propiedad…' }}</p><a class="button button--secondary" routerLink="/app/propiedades">← Volver al inventario</a></div> }
+</main>

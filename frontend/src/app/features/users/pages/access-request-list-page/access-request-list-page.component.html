@@ -46,11 +46,11 @@
                 <strong>{{ request.name }}</strong>
                 <span>{{ request.email }}</span>
               </td>
-              <td>{{ request.requested_role }}</td>
+              <td>{{ request.requested_role | displayLabel }}</td>
               <td>{{ request.created_at | date: 'mediumDate' }}</td>
               <td>
                 <span class="status" [class]="'status ' + request.status">{{
-                  request.status
+                  request.status | displayLabel
                 }}</span>
               </td>
               <td>

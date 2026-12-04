@@ -4,11 +4,12 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
+import { DisplayLabelPipe } from '../../shared/formatting/display-label.pipe';
 
 @Component({
   selector: 'app-main-navigation',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, MatIconModule, CommonModule],
+  imports: [RouterLink, RouterLinkActive, MatIconModule, CommonModule, DisplayLabelPipe],
   templateUrl: './main-navigation.component.html',
   styleUrl: './main-navigation.component.scss',
 })

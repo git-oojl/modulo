@@ -1,3 +1,5 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
+import { formatMoney } from '../../../../shared/formatting/format-number';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +23,7 @@ export interface Propiedad {
 @Component({
   selector: 'app-properties-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [DisplayLabelPipe, CommonModule, FormsModule, RouterLink],
   templateUrl: './properties-page.component.html',
   styleUrl: './properties-page.component.scss',
 })
@@ -245,7 +247,7 @@ export class PropertiesPageComponent {
       sector: property.neighborhood || property.city,
       operacion: property.operation,
       tipo: property.type,
-      precio: new Intl.NumberFormat('es-MX', { style: 'currency', currency: property.currency || 'MXN' }).format(Number(property.price)),
+      precio: formatMoney(property.price, property.currency || 'MXN'),
       agente: property.advisor?.display_name ?? 'Sin asignar',
       estado: this.toDisplayStatus(property.status),
       imagen: property.media.find((media) => media.is_cover)?.file,

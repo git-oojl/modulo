@@ -154,7 +154,7 @@
           <select name="contactTypeFilter" [(ngModel)]="selectedContactType">
             <option value="Todos">Todos</option>
             @for (type of contactTypes; track type) {
-              <option [value]="type">{{ type }}</option>
+              <option [value]="type">{{ type | displayLabel }}</option>
             }
           </select>
         </label>
@@ -163,7 +163,7 @@
           <select name="contactStatusFilter" [(ngModel)]="selectedContactStatus">
             <option value="Todos">Todos</option>
             @for (status of contactStatuses; track status) {
-              <option [value]="status">{{ status }}</option>
+              <option [value]="status">{{ status | displayLabel }}</option>
             }
           </select>
         </label>
@@ -203,8 +203,8 @@
                 <tr>
                   <td>{{ contact.name }}</td>
                   <td>{{ contact.phone }}</td>
-                  <td>{{ contact.type }}</td>
-                  <td>{{ contact.status }}</td>
+                  <td>{{ contact.type | displayLabel }}</td>
+                  <td>{{ contact.status | displayLabel }}</td>
                   <td>{{ contact.property }}</td>
                   <td>{{ contact.agent }}</td>
                   <td class="contacts-table__actions">

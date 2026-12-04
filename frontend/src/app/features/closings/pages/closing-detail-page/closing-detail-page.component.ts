@@ -1,10 +1,13 @@
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
+import { formatMoney } from '../../../../shared/formatting/format-number';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClosingDto, ClosingsApiService } from '../../data-access/closings-api.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 
-@Component({ selector: 'app-closing-detail-page', imports: [RouterLink], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './closing-detail-page.component.html', styleUrl: './closing-detail-page.component.scss' })
+@Component({ selector: 'app-closing-detail-page', imports: [DisplayLabelPipe, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './closing-detail-page.component.html', styleUrl: './closing-detail-page.component.scss' })
 export class ClosingDetailPageComponent {
+  readonly formatMoney = formatMoney;
   private readonly api = inject(ClosingsApiService); private readonly route = inject(ActivatedRoute);
   readonly auth = inject(AuthService);
   readonly closing = signal<ClosingDto | null>(null); readonly error = signal('');

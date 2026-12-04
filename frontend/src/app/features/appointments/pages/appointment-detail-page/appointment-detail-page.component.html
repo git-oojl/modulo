@@ -1,7 +1,7 @@
 <section class="placeholder">
   @if (appointment(); as item) {
     <h1>Cita: {{ item.contact_detail?.name || item.contact }}</h1>
-    <p>{{ item.starts_at | date: 'medium' }} · {{ item.purpose }} · {{ item.status }}</p>
+    <p>{{ item.starts_at | date: 'medium' }} · {{ item.purpose | displayLabel }} · {{ item.status | displayLabel }}</p>
     <p>Propiedad: {{ item.property_detail?.title || 'Sin propiedad' }}</p>
     <p>Asesor: {{ item.advisor.display_name }}</p><p>Notas: {{ item.notes || '—' }}</p><p>Resultado: {{ item.result || 'Pendiente' }}</p>
     @if (item.status === 'programada' || item.status === 'confirmada') { <label>Resultado<input [value]="completion()" (input)="completion.set($any($event.target).value)" /></label><label>Próximo seguimiento (opcional)<input type="datetime-local" [value]="followUpAt()" (input)="followUpAt.set($any($event.target).value)" /></label><label>Nota de seguimiento<input [value]="followUpNote()" (input)="followUpNote.set($any($event.target).value)" /></label><button type="button" [disabled]="completing() || !completion().trim()" (click)="complete()">Completar cita</button> }
