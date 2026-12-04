@@ -197,7 +197,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 800px;
+      min-width: 900px;
 
       th {
         background-color: #f4f5f7;
@@ -234,11 +234,13 @@
       }
 
       .actions {
-        display: flex;
-        justify-content: center;
-        gap: 15px;
+        display: table-cell;
+        text-align: center;
+        white-space: nowrap;
         font-size: 18px;
         color: var(--modulo-muted);
+
+        .action-icon + .action-icon { margin-left: 8px; }
 
         .action-icon {
           display: inline-grid;

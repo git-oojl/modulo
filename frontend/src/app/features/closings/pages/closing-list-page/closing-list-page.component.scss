@@ -213,6 +213,7 @@
 
 .data-table {
   width: 100%;
+  min-width: 1280px;
   border-collapse: collapse;
   text-align: left;
 
@@ -268,10 +269,12 @@
 }
 
 .actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
+  display: table-cell;
+  text-align: center;
+  white-space: nowrap;
 }
+
+.actions .icon-btn + .icon-btn { margin-left: 0.5rem; }
 
 .icon-btn {
   display: inline-grid;

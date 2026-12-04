@@ -28,3 +28,26 @@ body {
 body {
   background: var(--modulo-lilac-100);
 }
+
+a {
+  color: var(--modulo-violet-700);
+  text-decoration: none;
+}
+
+a:not([class]):hover, table a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--modulo-magenta-500);
+  outline-offset: 3px;
+}
+
+table {
+  table-layout: fixed;
+}
+
+th, td {
+  overflow-wrap: anywhere;
+}

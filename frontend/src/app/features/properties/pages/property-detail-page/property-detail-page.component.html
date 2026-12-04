@@ -1,9 +1,9 @@
 <main class="property-page">
   @if (property(); as item) {
-    <div class="breadcrumb"><a routerLink="/app/propiedades">Propiedades</a><span aria-hidden="true">/</span><span>Detalle</span></div>
+    <a class="back-link" routerLink="/app/propiedades">← Volver al inventario</a>
     <header class="page-header">
       <div><p class="eyebrow">Detalle de propiedad</p><h1>{{ item.title }}</h1><p class="location"><span aria-hidden="true">⌖</span> {{ item.public_location || item.address || item.city }}</p><div class="tags"><span class="tag">{{ item.type | displayLabel }}</span><span class="tag">{{ item.operation | displayLabel }}</span><span class="tag tag--status" [attr.data-status]="item.status">{{ item.status | displayLabel }}</span></div></div>
-      <div class="actions"><a class="button button--secondary" routerLink="/app/propiedades">← Volver al inventario</a><a class="button button--primary" [routerLink]="['/app/propiedades', item.id, 'editar']">Editar propiedad</a></div>
+      <div class="actions"><a class="button button--primary" [routerLink]="['/app/propiedades', item.id, 'editar']">Editar propiedad</a></div>
     </header>
     <div class="detail-layout">
       <div class="detail-main">
@@ -22,7 +22,6 @@
         <section class="card price-card"><p class="eyebrow">Precio de {{ item.operation }}</p><p class="price">{{ formatMoney(item.price, item.currency) }}</p><p class="muted">{{ item.operation === 'renta' ? 'Renta' : 'Venta' }}</p></section>
         <section class="card"><p class="eyebrow">Responsable</p><div class="advisor"><span class="avatar">{{ (item.advisor?.display_name || 'S').charAt(0) }}</span><div><strong>{{ item.advisor?.display_name || 'Sin asignar' }}</strong><p class="muted">Asesor de la propiedad</p></div></div></section>
         <section class="card"><p class="eyebrow">Ubicación</p><h2 class="sidebar-title">{{ item.neighborhood || item.city }}</h2><p class="muted">{{ item.city }}{{ item.state ? ', ' + item.state : '' }}</p>@if (item.address) { <p class="address">{{ item.address }}</p> }</section>
-        <section class="card visibility"><div><p class="eyebrow">Visibilidad</p><strong>{{ item.is_public ? 'Pública' : 'Interna' }}</strong></div><span class="visibility-dot" [class.visibility-dot--public]="item.is_public"></span></section>
       </aside>
     </div>
     <dialog #viewer class="viewer" (keydown.arrowleft)="movePhoto(-1)" (keydown.arrowright)="movePhoto(1)" aria-label="Galería de la propiedad">@if (photos[selectedPhoto()]; as photo) { <div class="viewer-header"><span>{{ selectedPhoto() + 1 }} / {{ photos.length }}</span><button type="button" class="viewer-close" (click)="viewer.close()" aria-label="Cerrar galería" autofocus>×</button></div><div class="viewer-content"><button type="button" class="viewer-nav" (click)="movePhoto(-1)" aria-label="Foto anterior">‹</button><img [src]="photo.file" [alt]="photo.alt_text || item.title" /><button type="button" class="viewer-nav" (click)="movePhoto(1)" aria-label="Foto siguiente">›</button></div><p class="viewer-caption">{{ photo.alt_text || item.title }}</p> }</dialog>
