@@ -8,6 +8,7 @@ import { LoginPageComponent } from './features/auth/pages/login-page/login-page.
 import { AccessRequestPageComponent } from './features/auth/pages/access-request-page/access-request-page.component';
 import { PrivacyNoticePageComponent } from './features/auth/pages/privacy-notice-page/privacy-notice-page.component';
 import { RequestConfirmationPageComponent } from './features/auth/pages/request-confirmation-page/request-confirmation-page.component';
+import { ProfilePageComponent } from './features/auth/pages/profile-page/profile-page.component';
 import { catalogRoutes } from './features/catalog/catalog.routes';
 import { closingsRoutes } from './features/closings/closings.routes';
 import { contactsRoutes } from './features/contacts/contacts.routes';
@@ -58,6 +59,7 @@ export const routes: Routes = [
       ...agentsRoutes,
       ...usersRoutes,
       ...settingsRoutes,
+      { path: 'perfil', component: ProfilePageComponent, title: 'Mi perfil | Modulo' },
       { path: 'sin-conexion', component: OfflinePageComponent, title: 'Sin conexión | Modulo' },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

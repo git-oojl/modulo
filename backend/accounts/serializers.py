@@ -21,6 +21,36 @@ class CurrentUserSerializer(UserReferenceSerializer):
         fields = UserReferenceSerializer.Meta.fields + ("username", "email")
 
 
+class OwnProfileSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(source="public_id", read_only=True)
+    display_name = serializers.CharField(read_only=True)
+    phone = serializers.CharField(source="advisor_profile.phone", required=False, allow_blank=True, max_length=32, default="")
+    license_number = serializers.CharField(source="advisor_profile.license_number", required=False, allow_blank=True, max_length=80, default="")
+
+    class Meta:
+        model = User
+        fields = ("id", "username", "role", "display_name", "first_name", "last_name", "email", "phone", "license_number")
+        read_only_fields = ("id", "username", "role", "display_name")
+
+    def validate_email(self, email):
+        if email and User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise serializers.ValidationError("Este correo ya está asociado a otra cuenta.")
+        return email
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["phone"] = data.get("phone") or ""
+        data["license_number"] = data.get("license_number") or ""
+        return data
+
+    def update(self, instance, validated_data):
+        profile_data = validated_data.pop("advisor_profile", {})
+        instance = super().update(instance, validated_data)
+        if profile_data:
+            AdvisorProfile.objects.update_or_create(user=instance, defaults=profile_data)
+        return instance
+
+
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField()
     password = serializers.CharField(trim_whitespace=False, write_only=True)

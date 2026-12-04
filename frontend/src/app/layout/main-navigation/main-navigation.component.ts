@@ -25,6 +25,7 @@ export class MainNavigationComponent {
     { label: 'Asesores', path: '/app/asesores', icon: 'groups' },
     { label: 'Usuarios', path: '/app/usuarios', icon: 'manage_accounts' },
     { label: 'Configuración', path: '/app/configuracion', icon: 'settings' },
+    { label: 'Mi perfil', path: '/app/perfil', icon: 'account_circle' },
   ];
 
   get menuItems() {

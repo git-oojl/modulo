@@ -1,7 +1,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from .models import AccessRequest, User
+from .models import AccessRequest, AdvisorProfile, User
 
 
 class SessionAuthenticationTests(TestCase):
@@ -50,3 +50,36 @@ class AccessRequestTests(TestCase):
         request.refresh_from_db()
         self.assertEqual(request.status, AccessRequest.Status.APPROVED)
         self.assertEqual(request.reviewed_by, admin)
+
+
+class OwnProfileTests(TestCase):
+    def test_asesor_actualiza_solo_su_perfil_sin_cambiar_rol(self):
+        advisor = User.objects.create_user(username="asesor", role=User.Role.ADVISOR, email="asesor@example.test")
+        other = User.objects.create_user(username="otra", role=User.Role.ADVISOR)
+        client = APIClient()
+        client.force_authenticate(advisor)
+
+        response = client.patch("/api/v1/auth/profile/", {
+            "first_name": "Camila", "phone": "6641234567", "license_number": "BC-123", "role": "administrador", "id": str(other.public_id),
+        }, format="json")
+
+        self.assertEqual(response.status_code, 200)
+        advisor.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(advisor.first_name, "Camila")
+        self.assertEqual(advisor.role, User.Role.ADVISOR)
+        self.assertEqual(other.first_name, "")
+        self.assertEqual(AdvisorProfile.objects.get(user=advisor).phone, "6641234567")
+        self.assertEqual(response.json()["license_number"], "BC-123")
+
+    def test_perfil_requiere_sesion_y_rechaza_correo_duplicado(self):
+        user = User.objects.create_user(username="uno", email="uno@example.test")
+        User.objects.create_user(username="dos", email="dos@example.test")
+        client = APIClient()
+        self.assertIn(client.get("/api/v1/auth/profile/").status_code, (401, 403))
+        client.force_authenticate(user)
+        profile = client.get("/api/v1/auth/profile/")
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.json()["phone"], "")
+        self.assertEqual(profile.json()["license_number"], "")
+        self.assertEqual(client.patch("/api/v1/auth/profile/", {"email": "DOS@example.test"}, format="json").status_code, 400)

@@ -1,4 +1,5 @@
 from django.contrib.auth import login, logout
+from django.db import transaction
 from django.middleware.csrf import get_token
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -9,7 +10,7 @@ from rest_framework.response import Response
 from core.permissions import IsAdmin
 
 from .models import AccessRequest, User
-from .serializers import AccessRequestSerializer, CurrentUserSerializer, LoginSerializer, PublicAccessRequestSerializer, UserAdminSerializer
+from .serializers import AccessRequestSerializer, CurrentUserSerializer, LoginSerializer, OwnProfileSerializer, PublicAccessRequestSerializer, UserAdminSerializer
 
 
 @extend_schema(request=None, responses=None, tags=["Autenticación"])
@@ -38,6 +39,17 @@ def session_logout(request):
 @api_view(["GET"])
 def me(request):
     return Response(CurrentUserSerializer(request.user).data)
+
+
+@api_view(["GET", "PATCH"])
+def own_profile(request):
+    if request.method == "GET":
+        return Response(OwnProfileSerializer(request.user).data)
+    serializer = OwnProfileSerializer(request.user, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    with transaction.atomic():
+        serializer.save()
+    return Response(OwnProfileSerializer(request.user).data)
 
 
 @api_view(["POST"])
