@@ -540,3 +540,8 @@
  .table-container table tbody tr.row-muted { background: #f8f8f9; color: #77717a; }
  .property-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; background: #f1eaf1; color: #59475a; font-size: .72rem; font-weight: 600; white-space: nowrap; }
  .property-status--muted { background: #e9e9eb; color: #67636a; }
+.property-status[data-status='Activas'] { background: #e8f5e9; color: #2e6f3a; }
+.property-status[data-status='Reservadas'] { background: #fff3dc; color: #946000; }
+.property-status[data-status='Cerradas'] { background: #eee6f5; color: #69417d; }
+.property-status[data-status='Borradores'] { background: #e8edf3; color: #556a7e; }
+.property-status[data-status='Archivadas'] { background: #ecebed; color: #686269; }

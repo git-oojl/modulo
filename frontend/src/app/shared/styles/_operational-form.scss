@@ -11,5 +11,8 @@
 .placeholder button:disabled { opacity: .55; cursor: default; }
 .placeholder a { color: #790069; }
 .placeholder form > a { align-self: center; }
+.placeholder .form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .75rem; padding-top: .5rem; }
+.placeholder .form-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; box-sizing: border-box; padding: 0 17px; border: 1px solid #ded7df; border-radius: 8px; color: #4e3a4c; text-decoration: none; font-size: .9rem; font-weight: 600; }
+.placeholder .form-actions button { width: auto; font-size: .9rem; }
 .placeholder [role='alert'] { color: #a32136; }
 @media (max-width: 650px) { .placeholder { padding: 24px 20px; }.placeholder form { grid-template-columns: 1fr; padding: 20px; } }

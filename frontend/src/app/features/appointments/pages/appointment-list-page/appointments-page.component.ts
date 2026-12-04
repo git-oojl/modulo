@@ -70,6 +70,6 @@ export class AppointmentsPageComponent {
 
   private toRow(item: AppointmentDto) {
     const date = new Date(item.starts_at);
-    return { id: item.id, fecha: item.starts_at.slice(0, 16), fechaDisplay: date.toLocaleString('es-MX'), contacto: item.contact_detail?.name ?? item.contact, propiedad: item.property_detail?.title ?? '', proposito: item.purpose, status: item.status, agente: item.advisor.display_name, advisorId: item.advisor.id };
+    return { id: item.id, fecha: item.starts_at.slice(0, 16), fechaDisplay: date.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/^./, letter => letter.toUpperCase()), horaDisplay: date.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }), ubicacion: item.property_detail?.public_location || [item.property_detail?.neighborhood, item.property_detail?.city].filter(Boolean).join(', ') || item.property_detail?.title || 'Sin propiedad', contacto: item.contact_detail?.name ?? item.contact, propiedad: item.property_detail?.title ?? '', proposito: item.purpose, status: item.status, agente: item.advisor.display_name, advisorId: item.advisor.id };
   }
 }

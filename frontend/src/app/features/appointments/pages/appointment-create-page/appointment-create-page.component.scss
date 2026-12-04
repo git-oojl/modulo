@@ -432,3 +432,7 @@
   .form-grid { grid-template-columns: 1fr; }
   .modal-container { width: 90%; margin: auto; }
 }
+.form-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.form-actions button { width: auto; }
+.form-actions .btn-primary { background: #790069; border-color: #790069; color: #fff; }
+.form-actions .btn-primary:hover { background: #650057; color: #fff; }

@@ -11,7 +11,7 @@ from accounts.models import User
 from appointments.models import Appointment
 from organizations.models import Organization
 from closings.models import Closing, CommissionEstimate
-from contacts.models import Contact, ContactActivity
+from contacts.models import Contact, ContactActivity, PropertyInterest
 from properties.models import Property, PropertyMedia
 
 
@@ -106,6 +106,28 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_hot_properties_count_only_visible_recent_activity(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        foreign_contact = Contact.objects.create(name="Other", phone="5550000001", advisor=other)
+        prop = Property.objects.create(title="Casa", type="casa", operation="venta", status="activa", price=1000, city="Tijuana", advisor=advisor)
+        PropertyInterest.objects.create(contact=contact, property=prop)
+        PropertyInterest.objects.create(contact=foreign_contact, property=prop)
+        Appointment.objects.create(contact=contact, advisor=advisor, property=prop, starts_at=timezone.now() - timedelta(days=1))
+        Appointment.objects.create(contact=foreign_contact, advisor=other, property=prop, starts_at=timezone.now() - timedelta(days=1))
+        old = Appointment.objects.create(contact=contact, advisor=advisor, property=prop, starts_at=timezone.now() - timedelta(days=40))
+        Appointment.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=40))
+        client = APIClient()
+        client.force_authenticate(advisor)
+        data = client.get('/api/v1/dashboard/').json()['hot_properties']
+        self.assertEqual(len(data), 1)
+        self.assertEqual((data[0]['interests'], data[0]['appointments']), (1, 1))
+        self.assertEqual(data[0]['id'], str(prop.id))
+        prop.status = Property.Status.ARCHIVED
+        prop.save()
+        self.assertEqual(client.get('/api/v1/dashboard/').json()['hot_properties'], [])
+
     def test_finance_period_filters_graph_and_totals_without_changing_goal(self):
         today = timezone.localdate()
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)

@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 from rest_framework.response import Response
@@ -11,7 +11,7 @@ from rest_framework.exceptions import ValidationError
 from appointments.models import Appointment
 from closings.models import Closing
 from contacts.models import ContactActivity, FollowUp
-from properties.models import Property
+from properties.models import Property, PropertyMedia
 from organizations.models import Organization
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -48,6 +48,19 @@ class DashboardView(APIView):
         except (ZoneInfoNotFoundError, ValueError):
             local_zone = timezone.get_current_timezone()
         today = timezone.localdate(now, local_zone)
+        activity_since = now - timedelta(days=30)
+        interest_filter = Q(interested_contacts__created_at__gte=activity_since, interested_contacts__created_at__lte=now)
+        appointment_filter = Q(appointments__created_at__gte=activity_since, appointments__created_at__lte=now, appointments__status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED, Appointment.Status.COMPLETED))
+        if not is_manager:
+            interest_filter &= Q(interested_contacts__contact__advisor=request.user)
+            appointment_filter &= Q(appointments__advisor=request.user)
+        elif advisor := request.query_params.get("advisor"):
+            interest_filter &= Q(interested_contacts__contact__advisor__public_id=advisor)
+            appointment_filter &= Q(appointments__advisor__public_id=advisor)
+        hot_properties = properties.filter(status=Property.Status.ACTIVE).annotate(
+            recent_interests=Count("interested_contacts", filter=interest_filter, distinct=True),
+            recent_appointments=Count("appointments", filter=appointment_filter, distinct=True),
+        ).filter(Q(recent_interests__gt=0) | Q(recent_appointments__gt=0)).annotate(activity_total=F("recent_interests") + F("recent_appointments"), has_photo=Exists(PropertyMedia.objects.filter(property=OuterRef("pk")).exclude(file__iendswith=".pdf"))).order_by("-has_photo", "-activity_total", "-updated_at").prefetch_related("media")[:4]
         period = request.query_params.get("period", "all")
         durations = {"week": 7, "month": 30, "quarter": 90, "year": 365}
         if period not in {"all", "custom", *durations}:
@@ -141,6 +154,7 @@ class DashboardView(APIView):
             "pending_follow_up_count": follow_ups.filter(status=FollowUp.Status.PENDING).count(),
             "pending_follow_ups": [{"id": str(item.id), "contact_id": str(item.contact_id), "due_at": item.due_at, "contact": item.contact.name, "assigned_to": item.assigned_to.display_name, "note": item.note} for item in follow_ups.filter(status=FollowUp.Status.PENDING).order_by("due_at")[:10]],
             "properties_by_status": list(properties.values("status").annotate(count=Count("id")).order_by("status")),
+            "hot_properties": [{"id": str(item.id), "title": item.title, "city": item.city, "price": str(item.price), "currency": item.currency, "interests": item.recent_interests, "appointments": item.recent_appointments, "image": request.build_absolute_uri(cover.file.url) if (cover := next((media for media in item.media.all() if media.is_cover), None) or next((media for media in item.media.all() if not media.file.name.lower().endswith('.pdf')), None)) else None} for item in hot_properties],
             "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
             "monthly_sales": monthly_sales,
             "finance_period": {"from": chart_start.isoformat(), "to": chart_end.isoformat(), "granularity": granularity},

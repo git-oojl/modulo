@@ -107,7 +107,7 @@
             <td>{{ prop.tipo | displayLabel }}</td>
             <td>{{ prop.precio }}</td>
             <td>{{ prop.agente }}</td>
-            <td><span class="property-status" [class.property-status--muted]="prop.estado === 'Borradores' || prop.estado === 'Archivadas'">{{ statusLabel(prop.estado) }}</span></td>
+            <td><span class="property-status" [attr.data-status]="prop.estado" [class.property-status--muted]="prop.estado === 'Borradores' || prop.estado === 'Archivadas'">{{ statusLabel(prop.estado) }}</span></td>
             <td class="actions">
               <a class="action-icon" [routerLink]="['/app/propiedades', prop.id]" [attr.aria-label]="'Ver propiedad ' + prop.titulo" title="Ver propiedad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg></a>
               @if (prop.editable) {

@@ -376,3 +376,9 @@
 .commission-totals span { color: #777; font-size: .7rem; }.commission-totals strong { font-size: .85rem; overflow-wrap: anywhere; }
 @media (max-width: 1000px) { .commercial-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 600px) { .commission-totals { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.hot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; }
+.hot-item { display: flex; align-items: center; gap: .7rem; min-width: 0; color: inherit; text-decoration: none; }
+.hot-item img, .hot-empty { width: 70px; height: 54px; flex: 0 0 70px; border-radius: 7px; object-fit: cover; }
+.hot-empty { display: grid; place-items: center; color: #8b818a; background: #f1edf1; }
+.hot-info { display: grid; gap: .15rem; min-width: 0; }.hot-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }.hot-info span, .hot-info small { color: #777; font-size: .7rem; }
+@media (max-width: 650px) { .hot-grid { grid-template-columns: 1fr; } }

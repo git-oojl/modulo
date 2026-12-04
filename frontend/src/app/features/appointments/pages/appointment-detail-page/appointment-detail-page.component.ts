@@ -1,12 +1,11 @@
 import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AppointmentDto, AppointmentsApiService } from '../../data-access/appointments-api.service';
 
 @Component({
   selector: 'app-appointment-detail-page',
-  imports: [DisplayLabelPipe, RouterLink, DatePipe],
+  imports: [DisplayLabelPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './appointment-detail-page.component.html',
   styleUrl: './appointment-detail-page.component.scss',
@@ -21,6 +20,9 @@ export class AppointmentDetailPageComponent {
   readonly followUpAt = signal('');
   readonly followUpNote = signal('');
   readonly imageFailed = signal(false);
+  dateLabel(value: string): string { return new Date(value).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  timeLabel(value: string): string { return new Date(value).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }); }
+  sameDay(first: string, second: string): boolean { return new Date(first).toDateString() === new Date(second).toDateString(); }
   readonly editingResult = signal(false);
   readonly correctedResult = signal('');
   get coverImage() {

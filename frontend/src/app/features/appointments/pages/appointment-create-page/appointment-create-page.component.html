@@ -3,13 +3,7 @@
     <div>
       <h1 id="create-appointment-title">Programar nueva cita</h1>
     </div>
-    <div style="display: flex; gap: 0.75rem;">
-      <button class="btn-secondary" (click)="cancelar()">Cancelar</button>
-      <button class="btn-primary" [disabled]="saving()" (click)="guardarCita()">
-        <mat-icon>save</mat-icon>
-        Guardar Cita
-      </button>
-    </div>
+
   </header>
 
   <article class="card" style="padding: 1.5rem; background: #fff; border-radius: 12px;">
@@ -34,4 +28,11 @@
       <div class="form-group"><label for="notes">Notas</label><textarea id="notes" name="notes" [(ngModel)]="form.notes"></textarea></div>
     </form>
   </article>
+      <div class="form-actions">
+      <button class="btn-secondary" (click)="cancelar()">Cancelar</button>
+      <button class="btn-primary" [disabled]="saving()" (click)="guardarCita()">
+        <mat-icon>save</mat-icon>
+        Guardar Cita
+      </button>
+    </div>
 </section>
