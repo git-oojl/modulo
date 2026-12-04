@@ -18,7 +18,11 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     lookup_field = "id"
 
     def get_queryset(self):
-        queryset = scoped_appointment_queryset(Appointment.objects.select_related("contact", "property", "advisor", "source"), self.request.user)
+        queryset = scoped_appointment_queryset(
+            Appointment.objects.select_related("contact", "contact__advisor", "contact__source", "property", "property__advisor", "advisor", "source")
+            .prefetch_related("property__media", "contact__activities__created_by", "contact__interests__property__advisor", "contact__interests__property__media", "contact__follow_ups__assigned_to"),
+            self.request.user,
+        )
         for key in ("status", "purpose", "source"):
             if value := self.request.query_params.get(key):
                 queryset = queryset.filter(**{key: value})

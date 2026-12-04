@@ -14,7 +14,11 @@ class ClosingViewSet(viewsets.ModelViewSet):
     lookup_field = "id"
 
     def get_queryset(self):
-        queryset = scoped_closing_queryset(Closing.objects.select_related("property", "contact", "advisor", "commission"), self.request.user)
+        queryset = scoped_closing_queryset(
+            Closing.objects.select_related("property", "property__advisor", "contact", "contact__advisor", "contact__source", "advisor", "commission")
+            .prefetch_related("property__media", "contact__activities__created_by", "contact__interests__property__advisor", "contact__interests__property__media", "contact__follow_ups__assigned_to"),
+            self.request.user,
+        )
         for key in ("status", "operation"):
             if value := self.request.query_params.get(key):
                 queryset = queryset.filter(**{key: value})

@@ -1,6 +1,8 @@
 from datetime import timedelta
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -38,3 +40,16 @@ class AppointmentServiceTests(TestCase):
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(Appointment.objects.get(id=response.json()["id"]).advisor, manager)
+
+    def test_listado_no_agrega_consultas_por_cada_cita(self):
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        with CaptureQueriesContext(connection) as initial_queries:
+            self.assertEqual(client.get("/api/v1/appointments/").status_code, 200)
+
+        for _ in range(4):
+            Appointment.objects.create(contact=self.contact, advisor=self.advisor, starts_at=timezone.now())
+
+        with CaptureQueriesContext(connection) as multiple_queries:
+            self.assertEqual(client.get("/api/v1/appointments/").status_code, 200)
+        self.assertEqual(len(multiple_queries), len(initial_queries))

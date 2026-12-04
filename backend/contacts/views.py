@@ -15,7 +15,7 @@ class ContactViewSet(viewsets.ModelViewSet):
     lookup_field = "id"
 
     def get_queryset(self):
-        queryset = scoped_contact_queryset(Contact.objects.select_related("advisor", "source").prefetch_related("activities__created_by", "interests__property__media", "follow_ups__assigned_to"), self.request.user)
+        queryset = scoped_contact_queryset(Contact.objects.select_related("advisor", "source").prefetch_related("activities__created_by", "interests__property__advisor", "interests__property__media", "follow_ups__assigned_to"), self.request.user)
         for key in ("status", "source"):
             if value := self.request.query_params.get(key):
                 queryset = queryset.filter(**{key: value})
