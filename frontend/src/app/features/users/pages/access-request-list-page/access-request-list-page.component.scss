@@ -63,15 +63,15 @@
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: #e9e5ed;
+  background: #eee;
   color: #5e5964;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .filters button.active {
-  background: #d9cbe0;
-  color: #49414f;
+  background: #d5d5d5;
+  color: #333;
 }
 .filters button:focus-visible,
 .row-actions button:focus-visible {

@@ -125,14 +125,19 @@
 
     .filter-field--search { flex: 1; }
 
+    .filter-select:focus-visible, .search-local:focus-within {
+      outline: 2px solid #666;
+      outline-offset: 2px;
+    }
+
     .filter-select {
       padding: 0 14px;
       border: 1px solid transparent;
       border-radius: 8px;
       min-height: 42px;
       outline: none;
-      color: var(--modulo-text);
-      background: #eeeef0;
+      color: #333;
+      background: #eee;
       font: inherit;
       font-size: 0.875rem;
       font-weight: 400;
@@ -146,14 +151,14 @@
       min-height: 42px;
       padding: 8px 15px;
       gap: 10px;
-      background: #eeeef0;
+      background: #eee;
 
       input {
         border: none;
         outline: none;
         width: 100%;
         background: transparent;
-        color: var(--modulo-text);
+        color: #333;
         font: inherit;
         font-size: 0.875rem;
         font-weight: 400;
@@ -169,8 +174,8 @@
 
     .btn-clear {
       background: white;
-      color: #4e3a4c;
-      border: 1px solid #dedee0;
+      color: #444;
+      border: 1px solid #dedede;
       min-height: 42px;
       padding: 0 1rem;
       border-radius: 8px;
@@ -183,9 +188,9 @@
       white-space: nowrap;
 
       &:hover {
-        border-color: #c89bd2;
-        background: #f7eff6;
-        color: #790069;
+        border-color: #aaa;
+        background: #f5f5f5;
+        color: #222;
       }
     }
   }
