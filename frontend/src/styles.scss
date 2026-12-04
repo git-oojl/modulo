@@ -30,13 +30,8 @@ body {
 }
 
 a {
-  color: var(--modulo-violet-700);
+  color: inherit;
   text-decoration: none;
-}
-
-a:not([class]):hover, table a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 a:focus-visible {

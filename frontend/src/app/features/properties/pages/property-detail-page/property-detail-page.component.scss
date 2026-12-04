@@ -1,6 +1,6 @@
 :host { display: block; color: #25232a; }
 .property-page { max-width: 1400px; margin: auto; padding: 2rem 3rem 4rem; font-family: 'Poppins', sans-serif; }
-.back-link { display: inline-flex; align-items: center; min-height: 36px; margin-bottom: 1.1rem; color: #790069; font-size: .8rem; font-weight: 500; }
+.back-button { margin-bottom: 1.4rem; }
 .page-header { display: flex; justify-content: space-between; gap: 1.5rem; align-items: flex-start; margin-bottom: 1.7rem; }
 .page-header > div:first-child { min-width: 0; flex: 1 1 auto; }
 h1 { margin: .15rem 0 .45rem; font-size: clamp(1.45rem, 2.3vw, 2rem); line-height: 1.25; overflow-wrap: anywhere; }
@@ -13,7 +13,7 @@ h2 { font-size: 1.05rem; margin: 0; }
 .tag--status { color: #477762; background: #e8f5ed; }
 .tag--status[data-status='reservada'] { color: #9b762e; background: #fff5dc; }
 .tag--status[data-status='cerrada'], .tag--status[data-status='archivada'] { color: #766c79; background: #eeeaf0; }
-.actions { flex: 0 0 auto; justify-content: flex-end; }
+.actions { flex: 0 0 auto; justify-content: flex-end; margin-top: .15rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 42px; padding: 0 1rem; border-radius: 8px; font: 500 .78rem 'Poppins', sans-serif; text-decoration: none; white-space: nowrap; }
 .button--primary { background: #a92f94; color: white; }
 .button--primary:hover { background: #8d277c; text-decoration: none; }
@@ -22,6 +22,7 @@ h2 { font-size: 1.05rem; margin: 0; }
 .detail-main, .detail-sidebar { display: grid; gap: 1.25rem; }
 .card { background: white; border: 1px solid #f0edf0; border-radius: 12px; box-shadow: 0 2px 12px #38263708; padding: 1.45rem; min-width: 0; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.15rem; }
+.section-heading .eyebrow { margin: 0; }
 .gallery-grid { display: grid; grid-template-columns: 2fr 1fr; gap: .5rem; height: 360px; }
 .gallery-grid--single { grid-template-columns: 1fr; }
 .gallery-thumbnails { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: .5rem; min-height: 0; }
@@ -44,7 +45,6 @@ h2 { font-size: 1.05rem; margin: 0; }
 .sidebar-title { font-size: .95rem; }
 .address { font-size: .78rem; color: #77707a; line-height: 1.5; }
 .documents { margin: 0; padding-left: 1.2rem; font-size: .85rem; }
-.documents a { color: #a12d8d; }
 .state-card { margin-top: 1rem; }
 .viewer { width: min(1100px, 94vw); max-width: none; max-height: 94vh; padding: 1rem; border: 0; border-radius: 12px; color: white; background: #211c23; }
 .viewer::backdrop { background: #151019d9; }
