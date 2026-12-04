@@ -69,7 +69,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
 
 class AdvisorViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = User.objects.filter(role=User.Role.ADVISOR).order_by("first_name", "last_name", "username")
+    queryset = User.objects.filter(role=User.Role.ADVISOR, is_active=True).order_by("first_name", "last_name", "username")
     serializer_class = CurrentUserSerializer
 
     def get_permissions(self):

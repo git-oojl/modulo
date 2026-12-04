@@ -5,7 +5,7 @@ from .models import AccessRequest, AdvisorProfile, User
 
 
 class SessionAuthenticationTests(TestCase):
-    def test_login_acepta_correo_y_retorna_usuario_publico(self):
+    def test_email_login(self):
         user = User.objects.create_user(
             username="asesora",
             email="asesora@example.test",
@@ -25,7 +25,7 @@ class SessionAuthenticationTests(TestCase):
 
 
 class AccessRequestTests(TestCase):
-    def test_solicitud_publica_exige_aviso_y_administrador_puede_aprobarla(self):
+    def test_access_request_approval(self):
         client = APIClient()
         rejected = client.post(
             "/api/v1/auth/access-requests/",
@@ -53,7 +53,7 @@ class AccessRequestTests(TestCase):
 
 
 class OwnProfileTests(TestCase):
-    def test_asesor_actualiza_solo_su_perfil_sin_cambiar_rol(self):
+    def test_profile_update_is_scoped(self):
         advisor = User.objects.create_user(username="asesor", role=User.Role.ADVISOR, email="asesor@example.test")
         other = User.objects.create_user(username="otra", role=User.Role.ADVISOR)
         client = APIClient()
@@ -72,7 +72,7 @@ class OwnProfileTests(TestCase):
         self.assertEqual(AdvisorProfile.objects.get(user=advisor).phone, "6641234567")
         self.assertEqual(response.json()["license_number"], "BC-123")
 
-    def test_perfil_requiere_sesion_y_rechaza_correo_duplicado(self):
+    def test_profile_auth_and_unique_email(self):
         user = User.objects.create_user(username="uno", email="uno@example.test")
         User.objects.create_user(username="dos", email="dos@example.test")
         client = APIClient()

@@ -1,19 +1,20 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AppointmentsApiService, AppointmentDto } from '../../data-access/appointments-api.service';
 
 @Component({
   selector: 'app-appointments-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatIconModule, RouterLink],
   templateUrl: './appointments-page.component.html',
   styleUrl: './appointments-page.component.scss',
 })
 export class AppointmentsPageComponent {
   private readonly api = inject(AppointmentsApiService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   busqueda = '';
   selectedStatus = 'todos'; selectedPurpose = 'todos'; selectedAgent = 'todos';
@@ -22,12 +23,16 @@ export class AppointmentsPageComponent {
   constructor() { this.load(); }
   load(): void {
     this.loading = true; this.loadError = '';
-    this.api.list().subscribe({ next: ({ results }) => this.citas = results.map((item) => this.toRow(item)), complete: () => this.loading = false, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar las citas.'; } });
+    this.api.list().subscribe({ next: ({ results }) => { this.citas = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar las citas.'; this.changeDetector.markForCheck(); } });
   }
 
   limpiarFiltros() {
     this.busqueda = '';
     this.selectedStatus = 'todos'; this.selectedPurpose = 'todos'; this.selectedAgent = 'todos';
+  }
+
+  get availableAgents(): { id: string; name: string }[] {
+    return [...new Map(this.citas.map((item) => [item.advisorId, { id: item.advisorId, name: item.agente }])).values()];
   }
 
   getCitaStatusClass(status: string): string {
@@ -54,7 +59,8 @@ export class AppointmentsPageComponent {
   }
 
   eliminarCita(id: string) {
-    this.api.cancel(id).subscribe({ next: () => this.load() });
+    if (!confirm('¿Cancelar esta cita?')) return;
+    this.api.cancel(id).subscribe({ next: () => this.load(), error: () => { this.loadError = 'No se pudo cancelar la cita.'; this.changeDetector.markForCheck(); } });
   }
 
   private toRow(item: AppointmentDto) {

@@ -4,6 +4,7 @@
   @if (error()) { <p role="alert">{{ error() }}</p> }
   <form (ngSubmit)="save()">
     <label>Título<input name="title" required [(ngModel)]="form.title" /></label>
+    @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <label>Asesor responsable<select name="advisor" required [(ngModel)]="form.advisor_id"><option value="">Selecciona un asesor</option>@for (agent of agents(); track agent.id) { <option [value]="agent.id">{{ agent.display_name }}</option> }</select></label> }
     <label>Tipo<select name="type" [(ngModel)]="form.type"><option value="casa">Casa</option><option value="departamento">Departamento</option><option value="terreno">Terreno</option><option value="oficina">Oficina</option><option value="comercial">Comercial</option><option value="otro">Otro</option></select></label>
     <label>Operación<select name="operation" [(ngModel)]="form.operation"><option value="venta">Venta</option><option value="renta">Renta</option></select></label>
     <label>Estado<select name="status" [(ngModel)]="form.status"><option value="borrador">Borrador</option><option value="activa">Activa</option><option value="reservada">Reservada</option></select></label>

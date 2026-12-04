@@ -19,7 +19,7 @@ class AppointmentServiceTests(TestCase):
         self.contact = Contact.objects.create(name="Andrea", phone="5550000000", advisor=self.advisor)
         self.appointment = Appointment.objects.create(contact=self.contact, advisor=self.advisor, starts_at=timezone.now() + timedelta(days=1))
 
-    def test_completar_cita_guarda_resultado_actividad_y_seguimiento(self):
+    def test_complete_creates_followup(self):
         complete_appointment(appointment=self.appointment, actor=self.advisor, result="Visita realizada.", next_follow_up_at=timezone.now() + timedelta(days=2), follow_up_note="Enviar propuesta.")
 
         self.appointment.refresh_from_db()
@@ -27,7 +27,7 @@ class AppointmentServiceTests(TestCase):
         self.assertTrue(ContactActivity.objects.filter(contact=self.contact, content="Visita realizada.").exists())
         self.assertTrue(FollowUp.objects.filter(contact=self.contact, note="Enviar propuesta.").exists())
 
-    def test_gerencia_crea_cita_sin_asesor_explicito(self):
+    def test_manager_default_advisor(self):
         manager = User.objects.create_user(username="gerencia", role=User.Role.MANAGER)
         client = APIClient()
         client.force_authenticate(manager)
@@ -41,7 +41,7 @@ class AppointmentServiceTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(Appointment.objects.get(id=response.json()["id"]).advisor, manager)
 
-    def test_listado_no_agrega_consultas_por_cada_cita(self):
+    def test_list_query_count(self):
         client = APIClient()
         client.force_authenticate(self.advisor)
         with CaptureQueriesContext(connection) as initial_queries:
@@ -53,3 +53,14 @@ class AppointmentServiceTests(TestCase):
         with CaptureQueriesContext(connection) as multiple_queries:
             self.assertEqual(client.get("/api/v1/appointments/").status_code, 200)
         self.assertEqual(len(multiple_queries), len(initial_queries))
+
+    def test_terminal_status_guards(self):
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        self.appointment.status = Appointment.Status.CANCELLED
+        self.appointment.save(update_fields=("status",))
+        self.assertEqual(client.post(f"/api/v1/appointments/{self.appointment.id}/complete/", {"result": "Visita"}, format="json").status_code, 400)
+        self.appointment.status = Appointment.Status.COMPLETED
+        self.appointment.result = "Visita realizada"
+        self.appointment.save(update_fields=("status", "result"))
+        self.assertEqual(client.delete(f"/api/v1/appointments/{self.appointment.id}/").status_code, 400)

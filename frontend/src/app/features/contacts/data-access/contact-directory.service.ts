@@ -1,13 +1,19 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { ContactRow } from '../models/contact-row.model';
 import { ContactDto, ContactsApiService } from './contacts-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class ContactDirectoryService {
   private readonly api = inject(ContactsApiService);
-  contacts: ContactRow[] = [];
-  loading = false;
-  error = '';
+  private readonly contactState = signal<ContactRow[]>([]);
+  private readonly loadingState = signal(false);
+  private readonly errorState = signal('');
+  get contacts(): ContactRow[] { return this.contactState(); }
+  set contacts(value: ContactRow[]) { this.contactState.set(value); }
+  get loading(): boolean { return this.loadingState(); }
+  set loading(value: boolean) { this.loadingState.set(value); }
+  get error(): string { return this.errorState(); }
+  set error(value: string) { this.errorState.set(value); }
 
   constructor() {
     this.reload();

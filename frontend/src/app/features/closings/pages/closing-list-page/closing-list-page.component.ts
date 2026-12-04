@@ -1,20 +1,23 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ClosingDto, ClosingsApiService } from '../../data-access/closings-api.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-closing-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatIconModule, RouterLink],
   templateUrl: './closing-list-page.component.html',
   styleUrl: './closing-list-page.component.scss',
 })
 export class ClosingListPageComponent {
   private readonly api = inject(ClosingsApiService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
   readonly page = {
     eyebrow: 'Operaciones',
     title: 'Cierres',
@@ -28,7 +31,7 @@ export class ClosingListPageComponent {
   constructor() { this.load(); }
   load(): void {
     this.loading = true; this.loadError = '';
-    this.api.list().subscribe({ next: ({ results }) => this.cierres = results.map((item) => this.toRow(item)), complete: () => this.loading = false, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; } });
+    this.api.list().subscribe({ next: ({ results }) => { this.cierres = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; this.changeDetector.markForCheck(); } });
   }
 
   limpiarFiltros() {
@@ -54,7 +57,8 @@ export class ClosingListPageComponent {
   }
 
   eliminarCierre(id: string) {
-    this.api.void(id).subscribe({ next: () => this.load() });
+    if (!confirm('¿Anular este cierre? La propiedad no se reactivará automáticamente.')) return;
+    this.api.void(id).subscribe({ next: () => this.load(), error: () => { this.loadError = 'No se pudo anular el cierre.'; this.changeDetector.markForCheck(); } });
   }
 
   get filteredCierres() {

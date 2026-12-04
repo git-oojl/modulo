@@ -5,5 +5,5 @@ import { PaginatedResponse, UserReference } from '../../../core/api/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class AgentsApiService extends ApiClientService {
-  list(): Observable<PaginatedResponse<UserReference>> { return this.http.get<PaginatedResponse<UserReference>>(`${this.apiRoot}/agents/`); }
+  list(): Observable<PaginatedResponse<UserReference>> { return this.getAllPages<UserReference>(`${this.apiRoot}/agents/`); }
 }

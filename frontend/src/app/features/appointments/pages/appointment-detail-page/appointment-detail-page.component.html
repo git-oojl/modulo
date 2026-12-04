@@ -4,7 +4,8 @@
     <p>{{ item.starts_at | date: 'medium' }} · {{ item.purpose }} · {{ item.status }}</p>
     <p>Propiedad: {{ item.property_detail?.title || 'Sin propiedad' }}</p>
     <p>Asesor: {{ item.advisor.display_name }}</p><p>Notas: {{ item.notes || '—' }}</p><p>Resultado: {{ item.result || 'Pendiente' }}</p>
-    @if (item.status !== 'completada') { <label>Resultado<input [value]="completion()" (input)="completion.set($any($event.target).value)" /></label><button type="button" [disabled]="completing()" (click)="complete()">Completar cita</button> }
+    @if (item.status === 'programada' || item.status === 'confirmada') { <label>Resultado<input [value]="completion()" (input)="completion.set($any($event.target).value)" /></label><label>Próximo seguimiento (opcional)<input type="datetime-local" [value]="followUpAt()" (input)="followUpAt.set($any($event.target).value)" /></label><label>Nota de seguimiento<input [value]="followUpNote()" (input)="followUpNote.set($any($event.target).value)" /></label><button type="button" [disabled]="completing() || !completion().trim()" (click)="complete()">Completar cita</button> }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
     <a [routerLink]="['/app/citas', item.id, 'editar']">Editar cita</a>
   } @else { <h1>Detalle de cita</h1><p>{{ error() || 'Cargando…' }}</p> }
   <p><a routerLink="/app/citas">Volver a citas</a></p>

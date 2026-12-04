@@ -1,7 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PropertiesApiService, PropertyDto } from '../../data-access/properties-api.service';
 
 export interface Propiedad {
@@ -27,6 +27,8 @@ export interface Propiedad {
 })
 export class PropertiesPageComponent {
   private readonly api = inject(PropertiesApiService);
+  private readonly router = inject(Router);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   propiedades: Propiedad[] = [];
   loading = false;
   loadError = '';
@@ -39,9 +41,9 @@ export class PropertiesPageComponent {
     this.loading = true;
     this.loadError = '';
     this.api.list().subscribe({
-      next: ({ results }) => { this.propiedades = results.map((property) => this.toRow(property)); },
-      complete: () => { this.loading = false; },
-      error: () => { this.loading = false; this.loadError = 'No se pudo cargar el inventario. Comprueba la conexión e inténtalo de nuevo.'; },
+      next: ({ results }) => { this.propiedades = results.map((property) => this.toRow(property)); this.changeDetector.markForCheck(); },
+      complete: () => { this.loading = false; this.changeDetector.markForCheck(); },
+      error: () => { this.loading = false; this.loadError = 'No se pudo cargar el inventario. Comprueba la conexión e inténtalo de nuevo.'; this.changeDetector.markForCheck(); },
     });
   }
 
@@ -169,18 +171,11 @@ export class PropertiesPageComponent {
 
   // --- LÓGICA DEL MODAL (CRUD) ---
   abrirModalCrear() {
-    this.esEdicion = false;
-    this.propiedadForm = this.limpiarFormulario();
-    // Asignamos el estado de la pestaña actual por defecto
-    this.propiedadForm.estado = this.filtroEstado;
-    this.modalAbierto = true;
+    void this.router.navigate(['/app/propiedades/nueva']);
   }
 
   abrirModalEditar(propiedad: Propiedad) {
-    this.esEdicion = true;
-    // Clonamos el objeto para no modificar la tabla hasta guardar
-    this.propiedadForm = { ...propiedad };
-    this.modalAbierto = true;
+    void this.router.navigate(['/app/propiedades', propiedad.id, 'editar']);
   }
 
   cerrarModal() {
@@ -222,14 +217,7 @@ export class PropertiesPageComponent {
 
   eliminarPropiedad(id: number | string) {
     if (confirm('¿Estás seguro de eliminar esta propiedad?')) {
-      this.api.archive(String(id)).subscribe({ next: () => {
-        this.propiedades = this.propiedades.filter((p) => p.id !== id);
-        if (this.propiedadesPaginadas.length === 0 && this.paginaActual > 1) this.paginaActual--;
-      } });
-      // Si la página actual queda vacía después de borrar, retrocedemos una página
-      if (this.propiedadesPaginadas.length === 0 && this.paginaActual > 1) {
-        this.paginaActual--;
-      }
+      this.api.archive(String(id)).subscribe({ next: () => this.loadProperties(), error: () => { this.loadError = 'No se pudo archivar la propiedad.'; this.changeDetector.markForCheck(); } });
     }
   }
 

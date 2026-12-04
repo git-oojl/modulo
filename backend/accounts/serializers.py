@@ -69,12 +69,13 @@ class LoginSerializer(serializers.Serializer):
 
 class UserAdminSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source="public_id", read_only=True)
+    display_name = serializers.CharField(read_only=True)
     password = serializers.CharField(write_only=True, required=False, min_length=12)
     profile = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ("id", "username", "first_name", "last_name", "email", "role", "is_active", "password", "profile")
+        fields = ("id", "username", "display_name", "first_name", "last_name", "email", "role", "is_active", "password", "profile")
 
     def get_profile(self, user):
         try:

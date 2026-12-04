@@ -32,6 +32,8 @@ class ContactViewSet(viewsets.ModelViewSet):
         contact = self.get_object()
         if not is_manager(self.request.user) and contact.advisor_id != self.request.user.id:
             self.permission_denied(self.request)
+        if not is_manager(self.request.user) and "advisor" in serializer.validated_data and serializer.validated_data["advisor"] != self.request.user:
+            self.permission_denied(self.request, message="Solo gerencia puede reasignar contactos.")
         previous_status = contact.status
         contact = serializer.save()
         if contact.status != previous_status:

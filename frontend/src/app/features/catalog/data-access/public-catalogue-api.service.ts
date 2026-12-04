@@ -49,8 +49,8 @@ export class PublicCatalogueApiService extends ApiClientService {
       params = params.set('type', filters.type);
     }
 
-    return this.http
-      .get<PaginatedResponse<PublicPropertyResponse>>(`${this.resource}/`, { params })
+    return this
+      .getAllPages<PublicPropertyResponse>(`${this.resource}/`, params)
       .pipe(map(({ results }) => results.map((property) => this.toPublicProperty(property))));
   }
 

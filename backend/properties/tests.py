@@ -15,7 +15,7 @@ class PublicCatalogueTests(TestCase):
         self.advisor = User.objects.create_user(username="asesor", role=User.Role.ADVISOR)
         self.property = Property.objects.create(title="Casa visible", type=Property.Type.HOUSE, operation=Property.Operation.SALE, status=Property.Status.ACTIVE, price=Decimal("1200000"), city="Tijuana", address="Privada 123", public_location="Centro, Tijuana", advisor=self.advisor, is_public=True)
 
-    def test_catalogo_no_expone_direccion_ni_asesor(self):
+    def test_catalogue_hides_private_fields(self):
         response = APIClient().get("/api/v1/public/properties/")
 
         self.assertEqual(response.status_code, 200)
@@ -24,13 +24,13 @@ class PublicCatalogueTests(TestCase):
         self.assertNotIn("address", data)
         self.assertNotIn("advisor", data)
 
-    def test_estado_publico_del_catalogo_no_expone_datos_de_organizacion(self):
+    def test_catalogue_status_is_public(self):
         response = APIClient().get("/api/v1/public/catalogue-status/")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"enabled": True})
 
-    def test_consulta_publica_crea_contacto_sin_asesor(self):
+    def test_public_inquiry_creates_contact(self):
         response = APIClient().post("/api/v1/public/inquiries/", {"property": str(self.property.id), "name": "Interesada", "phone": "5550000001", "email": "interesada@example.test", "message": "Quiero conocerla.", "privacy_accepted": True}, format="json")
 
         self.assertEqual(response.status_code, 201)
@@ -41,7 +41,7 @@ class PublicCatalogueTests(TestCase):
         self.assertEqual(contact.source.name, "sitio_web")
         self.assertTrue(PropertyInterest.objects.filter(contact=contact, property=self.property).exists())
 
-    def test_inventario_no_puede_cerrar_sin_registrar_cierre(self):
+    def test_property_cannot_close_directly(self):
         manager = User.objects.create_user(username="gerencia", role=User.Role.MANAGER)
         client = APIClient()
         client.force_authenticate(manager)

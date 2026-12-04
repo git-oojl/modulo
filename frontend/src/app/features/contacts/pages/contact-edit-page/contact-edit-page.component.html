@@ -13,8 +13,10 @@
 
       <header class="contact-edit__header">
         <h1 id="contact-edit-title">Editar contacto</h1>
-        <p>{{ contact.id }} · {{ contact.phone }}</p>
+        <p>{{ contact.phone }}</p>
       </header>
+
+      @if (error()) { <p role="alert">{{ error() }}</p> }
 
       <form class="contact-edit__form" (ngSubmit)="saveChanges()">
         <section class="contact-edit__card" aria-labelledby="edit-personal-title">
@@ -57,7 +59,7 @@
         <section class="contact-edit__card" aria-labelledby="edit-assignment-title">
           <h2 id="edit-assignment-title">Asignación y estado</h2>
           <div class="contact-edit__fields contact-edit__fields--compact">
-            <label class="contact-edit__field">
+            @if (auth.hasAnyRole(['gerencia', 'administrador'])) { <label class="contact-edit__field">
               <span>Agente responsable</span>
               <select name="agent" [(ngModel)]="form.advisor_id">
                 <option [ngValue]="null">Sin asignar</option>
@@ -65,7 +67,7 @@
                   <option [value]="agent.id">{{ agent.display_name }}</option>
                 }
               </select>
-            </label>
+            </label> }
             <label class="contact-edit__field">
               <span>Estatus</span>
               <select name="status" [(ngModel)]="form.status">

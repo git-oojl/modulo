@@ -17,6 +17,8 @@ export class AppointmentDetailPageComponent {
   readonly error = signal('');
   readonly completion = signal('');
   readonly completing = signal(false);
+  readonly followUpAt = signal('');
+  readonly followUpNote = signal('');
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('id');
@@ -27,7 +29,7 @@ export class AppointmentDetailPageComponent {
     const appointment = this.appointment();
     if (!appointment || !this.completion().trim()) return;
     this.completing.set(true);
-    this.api.complete(appointment.id, { result: this.completion() }).subscribe({
+    this.api.complete(appointment.id, { result: this.completion(), next_follow_up_at: this.followUpAt() ? new Date(this.followUpAt()).toISOString() : null, follow_up_note: this.followUpNote() }).subscribe({
       next: (updated) => { this.appointment.set(updated); this.completing.set(false); },
       error: () => { this.error.set('No se pudo completar la cita.'); this.completing.set(false); },
     });

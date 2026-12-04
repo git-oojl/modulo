@@ -5,6 +5,7 @@ import { AgentsApiService } from '../../../agents/data-access/agents-api.service
 import { ContactsApiService, ContactDto, ContactPayload } from '../../data-access/contacts-api.service';
 import { OrganizationApiService, LeadSourceDto } from '../../../settings/data-access/organization-api.service';
 import { UserReference } from '../../../../core/api/api.models';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-contact-edit-page',
@@ -19,6 +20,7 @@ export class ContactEditPageComponent {
   private readonly contactsApi = inject(ContactsApiService);
   private readonly agentsApi = inject(AgentsApiService);
   private readonly organizationApi = inject(OrganizationApiService);
+  readonly auth = inject(AuthService);
 
   readonly contactId = this.route.snapshot.paramMap.get('id') ?? '';
   readonly contact = signal<ContactDto | null>(null);
@@ -45,8 +47,8 @@ export class ContactEditPageComponent {
         error: () => this.error.set('No se encontró este contacto.'),
       });
     }
-    this.agentsApi.list().subscribe({ next: ({ results }) => this.agents.set(results) });
-    this.organizationApi.listSources().subscribe({ next: ({ results }) => this.sources.set(results.filter((source) => source.active)) });
+    if (this.auth.hasAnyRole(['gerencia', 'administrador'])) this.agentsApi.list().subscribe({ next: ({ results }) => this.agents.set(results), error: () => this.error.set('No se pudieron cargar los asesores.') });
+    this.organizationApi.listSources().subscribe({ next: ({ results }) => this.sources.set(results), error: () => this.error.set('No se pudieron cargar las fuentes.') });
   }
 
   saveChanges(): void {
