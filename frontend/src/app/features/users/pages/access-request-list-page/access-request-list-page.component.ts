@@ -2,12 +2,13 @@ import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pi
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { UsersApiService, AccessRequestDto } from '../../data-access/users-api.service';
+import { RouterLink } from '@angular/router';
 
 type RequestFilter = 'pendientes' | 'todas';
 
 @Component({
   selector: 'app-access-request-list-page',
-  imports: [DisplayLabelPipe, CommonModule],
+  imports: [DisplayLabelPipe, CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './access-request-list-page.component.html',
   styleUrl: './access-request-list-page.component.scss',
