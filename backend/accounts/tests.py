@@ -32,6 +32,16 @@ class SessionAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual({user["username"] for user in response.json()["results"]}, {"admin", "advisor"})
 
+    def test_admin_password_update_is_hashed(self):
+        admin = User.objects.create_user(username="admin", role=User.Role.ADMIN)
+        user = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        client = APIClient()
+        client.force_authenticate(admin)
+        self.assertEqual(client.patch(f"/api/v1/users/{user.public_id}/", {"password": "TemporaryPassword123!"}, format="json").status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("TemporaryPassword123!"))
+        self.assertNotEqual(user.password, "TemporaryPassword123!")
+
 
 class AccessRequestTests(TestCase):
     def test_access_request_approval(self):
@@ -54,11 +64,21 @@ class AccessRequestTests(TestCase):
 
         admin = User.objects.create_superuser(username="admin", email="admin@example.test", password="DemoPassword123!")
         client.force_authenticate(admin)
-        approved = client.post(f"/api/v1/users/access-requests/{request.public_id}/approve/", format="json")
+        self.assertEqual(client.post(f"/api/v1/users/access-requests/{request.public_id}/approve/", {"username": "maria", "password": "short"}, format="json").status_code, 400)
+        request.refresh_from_db()
+        self.assertEqual(request.status, AccessRequest.Status.PENDING)
+        approved = client.post(f"/api/v1/users/access-requests/{request.public_id}/approve/", {"username": "maria", "password": "TemporaryPassword123!", "role": "asesor"}, format="json")
         self.assertEqual(approved.status_code, 200)
         request.refresh_from_db()
         self.assertEqual(request.status, AccessRequest.Status.APPROVED)
         self.assertEqual(request.reviewed_by, admin)
+        created_user = User.objects.get(username="maria")
+        self.assertTrue(created_user.check_password("TemporaryPassword123!"))
+        self.assertEqual(created_user.advisor_profile.phone, "6641234567")
+        self.assertEqual(client.post(f"/api/v1/users/access-requests/{request.public_id}/approve/", {"username": "maria2", "password": "TemporaryPassword123!"}, format="json").status_code, 400)
+        detail = client.get(f"/api/v1/agents/{created_user.public_id}/")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()["phone"], "6641234567")
 
 
 class OwnProfileTests(TestCase):

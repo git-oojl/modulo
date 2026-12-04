@@ -244,17 +244,24 @@ class Command(BaseCommand):
         for index, neighborhood in enumerate(neighborhoods):
             advisor = users[advisors[index % len(advisors)]]
             contact = contacts[contact_keys[index]]
-            title = f"Casa en {neighborhood}, Tijuana (operación histórica)"
-            property, _ = Property.objects.get_or_create(title=title, advisor=advisor, defaults={
-                "type": "casa", "operation": "venta", "status": Property.Status.ACTIVE,
-                "price": Decimal(2200000 + index * 475000), "currency": "MXN",
-                "city": "Tijuana", "state": "Baja California", "neighborhood": neighborhood,
-            })
+            title = f"Casa en {neighborhood}, Tijuana"
+            old_title = f"{title} (operación histórica)"
+            property = Property.objects.filter(title=old_title, advisor=advisor).first()
+            if property:
+                property.title = title
+                property.save(update_fields=("title",))
+                property.closings.filter(notes="Operación histórica de muestra.").update(notes="Operación de compraventa registrada.")
+            else:
+                property, _ = Property.objects.get_or_create(title=title, advisor=advisor, defaults={
+                    "type": "casa", "operation": "venta", "status": Property.Status.ACTIVE,
+                    "price": Decimal(2200000 + index * 475000), "currency": "MXN",
+                    "city": "Tijuana", "state": "Baja California", "neighborhood": neighborhood,
+                })
             if not Closing.objects.filter(property=property, status=Closing.Status.CURRENT).exists():
                 month_index = reference_day.year * 12 + reference_day.month - 1 - index
                 year, month = divmod(month_index, 12)
                 closed_on = reference_day.replace(year=year, month=month + 1, day=min(reference_day.day, 10))
-                register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación histórica de muestra.", "commission": {"percentage": Decimal("5")}}, actor=users["gerencia.demo"])
+                register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación de compraventa registrada.", "commission": {"percentage": Decimal("5")}}, actor=users["gerencia.demo"])
         available_properties = list(Property.objects.filter(status=Property.Status.ACTIVE).order_by("title"))
         for index in range(18):
             advisor = users[advisors[index % len(advisors)]]

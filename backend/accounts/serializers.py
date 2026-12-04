@@ -95,6 +95,17 @@ class UserAdminSerializer(serializers.ModelSerializer):
             AdvisorProfile.objects.get_or_create(user=user)
         return user
 
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        if instance.role == User.Role.ADVISOR:
+            AdvisorProfile.objects.get_or_create(user=instance)
+        return instance
+
 
 class PublicAccessRequestSerializer(serializers.ModelSerializer):
     privacy_accepted = serializers.BooleanField()
@@ -117,12 +128,3 @@ class AccessRequestSerializer(serializers.ModelSerializer):
         model = AccessRequest
         fields = ("id", "name", "email", "phone", "requested_role", "comments", "status", "reviewed_at", "reviewed_by", "created_at", "updated_at")
         read_only_fields = fields
-
-    def update(self, instance, validated_data):
-        password = validated_data.pop("password", None)
-        for field, value in validated_data.items():
-            setattr(instance, field, value)
-        if password:
-            instance.set_password(password)
-        instance.save()
-        return instance

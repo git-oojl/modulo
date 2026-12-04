@@ -24,6 +24,8 @@ export class PropertyCreatePageComponent {
     status: 'borrador' as const, price: '', currency: 'MXN', city: 'Tijuana',
     neighborhood: '', address: '', public_location: '', description: '',
     is_public: false, advisor_id: '',
+    bedrooms: null as number | null, bathrooms: null as number | null, parking_spaces: null as number | null,
+    area_m2: null as number | null, land_area_m2: null as number | null,
   };
 
   constructor() {
@@ -32,7 +34,7 @@ export class PropertyCreatePageComponent {
 
   save(): void {
     this.error.set('');
-    this.api.create({ ...this.form, advisor_id: this.form.advisor_id || undefined }).subscribe({
+    this.api.create({ ...this.form, area_m2: this.form.area_m2 == null ? null : String(this.form.area_m2), land_area_m2: this.form.land_area_m2 == null ? null : String(this.form.land_area_m2), advisor_id: this.form.advisor_id || undefined }).subscribe({
       next: (property) => void this.router.navigate(['/app/propiedades', property.id]),
       error: () => this.error.set('No se pudo guardar la propiedad. Revisa los datos.'),
     });

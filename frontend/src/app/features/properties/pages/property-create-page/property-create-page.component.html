@@ -12,6 +12,11 @@
     <label>Ciudad<input name="city" required [(ngModel)]="form.city" /></label>
     <label>Colonia<input name="neighborhood" [(ngModel)]="form.neighborhood" /></label>
     <label>Dirección<input name="address" [(ngModel)]="form.address" /></label>
+    <label>Recámaras<input name="bedrooms" type="number" min="0" step="1" [(ngModel)]="form.bedrooms" /></label>
+    <label>Baños<input name="bathrooms" type="number" min="0" step="1" [(ngModel)]="form.bathrooms" /></label>
+    <label>Estacionamientos<input name="parking" type="number" min="0" step="1" [(ngModel)]="form.parking_spaces" /></label>
+    <label>Construcción (m²)<input name="area" type="number" min="0" step="0.01" [(ngModel)]="form.area_m2" /></label>
+    <label>Terreno (m²)<input name="landArea" type="number" min="0" step="0.01" [(ngModel)]="form.land_area_m2" /></label>
     <label>Descripción<textarea name="description" [(ngModel)]="form.description"></textarea></label>
     <button type="submit">Guardar propiedad</button>
     <a routerLink="/app/propiedades">Cancelar</a>

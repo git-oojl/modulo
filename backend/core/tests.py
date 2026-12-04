@@ -40,6 +40,8 @@ class DemoSeedTests(TestCase):
         photographed.refresh_from_db()
         self.assertEqual(photographed.price, 1234567)
         self.assertEqual(Property.objects.count(), 46)
+        self.assertFalse(Property.objects.filter(title__icontains="operación histórica").exists())
+        self.assertFalse(Closing.objects.filter(notes="Operación histórica de muestra.").exists())
         self.assertFalse(Property.objects.filter(title__startswith="DEMO · ").exists())
         self.assertEqual(Contact.objects.count(), 12)
         self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 28)

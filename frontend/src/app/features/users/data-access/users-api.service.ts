@@ -12,6 +12,6 @@ export class UsersApiService extends ApiClientService {
   create(payload: Partial<UserDto> & { password?: string }): Observable<UserDto> { return this.http.post<UserDto>(`${this.apiRoot}/users/`, payload); }
   update(id: string, payload: Partial<UserDto> & { password?: string }): Observable<UserDto> { return this.http.patch<UserDto>(`${this.apiRoot}/users/${id}/`, payload); }
   listRequests(): Observable<PaginatedResponse<AccessRequestDto>> { return this.getAllPages<AccessRequestDto>(`${this.apiRoot}/users/access-requests/`); }
-  approveRequest(id: string): Observable<AccessRequestDto> { return this.http.post<AccessRequestDto>(`${this.apiRoot}/users/access-requests/${id}/approve/`, {}); }
+  approveRequest(id: string, payload: { username: string; password: string; role: UserDto['role'] }): Observable<AccessRequestDto> { return this.http.post<AccessRequestDto>(`${this.apiRoot}/users/access-requests/${id}/approve/`, payload); }
   rejectRequest(id: string): Observable<AccessRequestDto> { return this.http.post<AccessRequestDto>(`${this.apiRoot}/users/access-requests/${id}/reject/`, {}); }
 }

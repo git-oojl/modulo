@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from core.permissions import IsAdmin
 
-from .models import AccessRequest, User
+from .models import AccessRequest, AdvisorProfile, User
 from .serializers import AccessRequestSerializer, CurrentUserSerializer, LoginSerializer, OwnProfileSerializer, PublicAccessRequestSerializer, UserAdminSerializer
 
 
@@ -70,7 +70,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
 class AdvisorViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = User.objects.filter(role=User.Role.ADVISOR, is_active=True).order_by("first_name", "last_name", "username")
-    serializer_class = CurrentUserSerializer
+    serializer_class = OwnProfileSerializer
+    lookup_field = "public_id"
 
     def get_permissions(self):
         from core.permissions import IsManager
@@ -86,16 +87,28 @@ class AccessRequestViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["post"])
     def approve(self, request, public_id=None):
-        access_request = self.get_object()
-        access_request.status = AccessRequest.Status.APPROVED
-        access_request.reviewed_at = timezone.now()
-        access_request.reviewed_by = request.user
-        access_request.save(update_fields=("status", "reviewed_at", "reviewed_by", "updated_at"))
+        with transaction.atomic():
+            access_request = AccessRequest.objects.select_for_update().get(pk=self.get_object().pk)
+            if access_request.status != AccessRequest.Status.PENDING:
+                return Response({"detail": "Esta solicitud ya fue revisada."}, status=400)
+            if User.objects.filter(email__iexact=access_request.email).exists():
+                return Response({"detail": "Ya existe un usuario con este correo."}, status=400)
+            serializer = UserAdminSerializer(data={"username": request.data.get("username", ""), "password": request.data.get("password", ""), "role": request.data.get("role", User.Role.ADVISOR), "first_name": access_request.name, "email": access_request.email})
+            serializer.is_valid(raise_exception=True)
+            user = serializer.save()
+            if user.role == User.Role.ADVISOR:
+                AdvisorProfile.objects.update_or_create(user=user, defaults={"phone": access_request.phone})
+            access_request.status = AccessRequest.Status.APPROVED
+            access_request.reviewed_at = timezone.now()
+            access_request.reviewed_by = request.user
+            access_request.save(update_fields=("status", "reviewed_at", "reviewed_by", "updated_at"))
         return Response(self.get_serializer(access_request).data)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, public_id=None):
         access_request = self.get_object()
+        if access_request.status != AccessRequest.Status.PENDING:
+            return Response({"detail": "Esta solicitud ya fue revisada."}, status=400)
         access_request.status = AccessRequest.Status.REJECTED
         access_request.reviewed_at = timezone.now()
         access_request.reviewed_by = request.user

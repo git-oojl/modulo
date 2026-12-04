@@ -50,6 +50,14 @@
   background: #fff;
   box-shadow: 0 5px 18px rgb(51 32 56 / 5%);
 }
+.approval-card { margin-bottom: 20px; padding: 24px; background: #fff; border: 1px solid #eee8ef; border-radius: 12px; }
+.approval-card h2 { margin: 0; font-size: 1rem; }
+.approval-card p { color: #756f78; font-size: .85rem; }
+.approval-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end; }
+.approval-form label { display: grid; gap: .4rem; font-size: .8rem; font-weight: 600; }
+.approval-form input, .approval-form select { min-height: 42px; width: 100%; padding: 0 .75rem; border: 1px solid #dedede; border-radius: 8px; font: inherit; }
+.approval-form button { min-height: 42px; padding: 0 .8rem; border: 1px solid #dedede; border-radius: 8px; background: white; color: #443c46; cursor: pointer; }
+.approval-form button:disabled { opacity: .5; cursor: not-allowed; }
 .section-heading {
   display: flex;
   align-items: center;
