@@ -57,6 +57,22 @@ class DemoSeedTests(TestCase):
         self.assertEqual(property.title, "Casa contemporánea en Cacho")
         self.assertEqual(Property.objects.count(), 40)
 
+    def test_archive_title_update_preserves_listing(self):
+        call_command("seed_demo", verbosity=0)
+        property = Property.objects.get(title="Casa en Bulevar Valparaíso, Santa Fe, Tijuana")
+        property.title = "Casa en blvd valparaiso , Santa Fe, Tijuana"
+        property.save(update_fields=("title",))
+        old_id = property.pk
+        old_media = set(property.media.values_list("pk", flat=True))
+
+        call_command("seed_demo", verbosity=0)
+
+        property.refresh_from_db()
+        self.assertEqual(property.title, "Casa en Bulevar Valparaíso, Santa Fe, Tijuana")
+        self.assertEqual(property.pk, old_id)
+        self.assertEqual(set(property.media.values_list("pk", flat=True)), old_media)
+        self.assertEqual(Property.objects.count(), 40)
+
     def test_seed_preserves_user_media(self):
         call_command("seed_demo", verbosity=0)
         property = Property.objects.get(title="Casa contemporánea en Cacho")

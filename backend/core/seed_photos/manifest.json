@@ -115,7 +115,8 @@
   },
   {
     "key": "casa-somos-ruba-santa-fe-3era-seccion-santa-fe",
-    "title": "Casa en SOMOS RUBA, Santa Fe - 3era Sección, Santa Fe",
+    "title": "Casa en Somos Ruba, Santa Fe, tercera sección",
+    "legacy_title": "Casa en SOMOS RUBA, Santa Fe - 3era Sección, Santa Fe",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -136,7 +137,8 @@
   },
   {
     "key": "casa-suenos-del-mar-alberto-bustamante-tijuana",
-    "title": "Casa en Suenos del mar, Alberto Bustamante, Tijuana",
+    "title": "Casa en Sueños del Mar, Alberto Bustamante, Tijuana",
+    "legacy_title": "Casa en Suenos del mar, Alberto Bustamante, Tijuana",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -172,7 +174,8 @@
   },
   {
     "key": "casa-blvd-valparaiso-santa-fe-tijuana",
-    "title": "Casa en blvd valparaiso , Santa Fe, Tijuana",
+    "title": "Casa en Bulevar Valparaíso, Santa Fe, Tijuana",
+    "legacy_title": "Casa en blvd valparaiso , Santa Fe, Tijuana",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -264,7 +267,8 @@
   },
   {
     "key": "casa-pacifico-aguaje-de-la-tuna-1ra-secc",
-    "title": "Casa en Pacifíco, Aguaje de la Tuna 1RA Secc",
+    "title": "Casa en Pacífico, Aguaje de la Tuna, primera sección",
+    "legacy_title": "Casa en Pacifíco, Aguaje de la Tuna 1RA Secc",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -283,7 +287,8 @@
   },
   {
     "key": "casa-pacifico-rio-magdalena",
-    "title": "Casa en Pacifíco, Rio Magdalena",
+    "title": "Casa en Pacífico, Río Magdalena",
+    "legacy_title": "Casa en Pacifíco, Rio Magdalena",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -323,7 +328,8 @@
   },
   {
     "key": "casa-rio-tijuana-3ra-etapa-buena-aventura",
-    "title": "Casa en Rio Tijuana 3RA Etapa, Buena Aventura",
+    "title": "Casa en Río Tijuana, tercera etapa, Buena Aventura",
+    "legacy_title": "Casa en Rio Tijuana 3RA Etapa, Buena Aventura",
     "kind": "casa",
     "operation": "venta",
     "price": "0",
@@ -445,7 +451,8 @@
   },
   {
     "key": "depa-jesus-maria-altiplano-tijuana",
-    "title": "Departamento en Jesus Maria, Altiplano, Tijuana",
+    "title": "Departamento en Jesús María, Altiplano, Tijuana",
+    "legacy_title": "Departamento en Jesus Maria, Altiplano, Tijuana",
     "kind": "departamento",
     "operation": "venta",
     "price": "0",
@@ -478,7 +485,8 @@
   },
   {
     "key": "depa-privada-rodano-vinas-del-mar-ii-tijuana",
-    "title": "Departamento en Privada Rodano, Viñas del Mar II, Tijuana",
+    "title": "Departamento en Privada Ródano, Viñas del Mar II, Tijuana",
+    "legacy_title": "Departamento en Privada Rodano, Viñas del Mar II, Tijuana",
     "kind": "departamento",
     "operation": "venta",
     "price": "0",

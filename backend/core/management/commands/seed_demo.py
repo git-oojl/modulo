@@ -134,12 +134,24 @@ class Command(BaseCommand):
             key, title = item["key"], item["title"]
             city, neighborhood = item["city"], item["neighborhood"]
             price = Decimal(item["price"]) if item["price"] != "0" else Decimal(2250000 + index * 137500)
-            property, _ = Property.objects.get_or_create(title=title, advisor=users[item["advisor"]], defaults={
-                "description": "Fotografías de la propiedad. Precio y tipo de operación de ejemplo; confirmar antes de publicar.", "type": item["kind"],
-                "operation": item["operation"], "status": Property.Status.ACTIVE, "price": price,
-                "currency": "MXN", "country": "México", "state": "Baja California", "city": city,
-                "neighborhood": neighborhood, "public_location": f"{neighborhood}, {city}" if city != "Por confirmar" else neighborhood, "is_public": False,
-            })
+            existing = Property.objects.filter(media__file__contains=f"seed-{key}-").distinct().first()
+            if legacy_title := item.get("legacy_title"):
+                if existing and existing.title == legacy_title and not Property.objects.filter(title=title, advisor=existing.advisor).exclude(pk=existing.pk).exists():
+                    existing.title = title
+                    existing.save(update_fields=("title",))
+                    for media in existing.media.filter(file__contains=f"seed-{key}-"):
+                        prefix = f"{legacy_title} - foto "
+                        if media.alt_text.startswith(prefix) and media.alt_text[len(prefix):].isdigit():
+                            media.alt_text = f"{title} - foto {media.alt_text[len(prefix):]}"
+                            media.save(update_fields=("alt_text",))
+            property = existing
+            if not property:
+                property, _ = Property.objects.get_or_create(title=title, advisor=users[item["advisor"]], defaults={
+                    "description": "Fotografías de la propiedad. Precio y tipo de operación de ejemplo; confirmar antes de publicar.", "type": item["kind"],
+                    "operation": item["operation"], "status": Property.Status.ACTIVE, "price": price,
+                    "currency": "MXN", "country": "México", "state": "Baja California", "city": city,
+                    "neighborhood": neighborhood, "public_location": f"{neighborhood}, {city}" if city != "Por confirmar" else neighborhood, "is_public": False,
+                })
             photos = [root / key / name for name in item["photos"]]
             if not photos:
                 raise RuntimeError(f"Faltan fotografías de semilla para {key} en {root}.")
