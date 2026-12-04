@@ -14,8 +14,8 @@ import { RouterLink } from '@angular/router';
 export class ContactsPageComponent {
   showNewContactForm = false;
   contactPendingDelete: ContactRow | null = null;
+  selectedNote: ContactRow | null = null;
   contactSearch = '';
-  selectedContactType = 'Todos';
   selectedContactStatus = 'Todos';
   selectedAgent = 'Todos';
 
@@ -41,7 +41,6 @@ export class ContactsPageComponent {
 
       return (
         matchesSearch &&
-        (this.selectedContactType === 'Todos' || contact.type === this.selectedContactType) &&
         (this.selectedContactStatus === 'Todos' || contact.status === this.selectedContactStatus) &&
         (this.selectedAgent === 'Todos' || contact.agent === this.selectedAgent)
       );
@@ -50,15 +49,8 @@ export class ContactsPageComponent {
 
   clearContactFilters(): void {
     this.contactSearch = '';
-    this.selectedContactType = 'Todos';
     this.selectedContactStatus = 'Todos';
     this.selectedAgent = 'Todos';
-  }
-
-  get contactTypes(): string[] {
-    return [...new Set(this.contacts.map(({ type }) => type))].sort((a, b) =>
-      a.localeCompare(b, 'es'),
-    );
   }
 
   get contactStatuses(): string[] {
@@ -106,6 +98,11 @@ export class ContactsPageComponent {
     return phone.replace(/\D/g, '');
   }
 
+  openNote(contact: ContactRow, dialog: HTMLDialogElement): void {
+    this.selectedNote = contact;
+    dialog.showModal();
+  }
+
   confirmDeleteContact(): void {
     if (!this.contactPendingDelete) {
       return;
@@ -121,6 +118,7 @@ export class ContactsPageComponent {
       surname: this.newContact.surname.trim(),
       phone: this.newContact.phone.trim(),
       email: this.newContact.email.trim(),
+      notes: '',
       type: this.newContact.contactType,
       status: this.newContact.status,
       property: `${this.newContact.propertyType}, ${this.newContact.bedrooms} rec.`,

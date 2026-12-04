@@ -4,6 +4,7 @@ export interface ContactRow {
   surname: string;
   phone: string;
   email: string;
+  notes: string;
   type: string;
   status: string;
   property: string;

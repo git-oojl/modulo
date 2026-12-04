@@ -60,6 +60,7 @@ export class ContactDirectoryService {
       surname: names.join(' '),
       phone: contact.phone,
       email: contact.email,
+      notes: contact.notes,
       type: notes[0] || 'Contacto',
       status: contact.status,
       property: contact.interests[0] ? 'Propiedad de interés' : 'Sin interés registrado',
