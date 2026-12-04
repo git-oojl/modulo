@@ -1,11 +1,12 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
-from django.db.models.functions import TruncDate
+from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.exceptions import ValidationError
 
 from appointments.models import Appointment
 from closings.models import Closing
@@ -41,16 +42,35 @@ class DashboardView(APIView):
         goal_closings = closings
         if property_status := request.query_params.get("property_status"):
             properties = properties.filter(status=property_status)
-        if date_from := request.query_params.get("from"):
-            closings = closings.filter(closed_on__gte=date_from)
-        if date_to := request.query_params.get("to"):
-            closings = closings.filter(closed_on__lte=date_to)
         organization = Organization.objects.first()
         try:
             local_zone = ZoneInfo(organization.timezone) if organization else timezone.get_current_timezone()
         except (ZoneInfoNotFoundError, ValueError):
             local_zone = timezone.get_current_timezone()
         today = timezone.localdate(now, local_zone)
+        period = request.query_params.get("period", "all")
+        durations = {"week": 7, "month": 30, "quarter": 90, "year": 365}
+        if period not in {"all", "custom", *durations}:
+            raise ValidationError({"period": "Selecciona un periodo válido."})
+        try:
+            start = date.fromisoformat(request.query_params["from"]) if request.query_params.get("from") else None
+            end = date.fromisoformat(request.query_params["to"]) if request.query_params.get("to") else None
+        except ValueError:
+            raise ValidationError({"period": "Las fechas deben tener el formato AAAA-MM-DD."})
+        if period in durations:
+            start, end = today - timedelta(days=durations[period] - 1), today
+        elif period == "custom" and (not start or not end):
+            raise ValidationError({"period": "Selecciona ambas fechas."})
+        if start and end and start > end:
+            raise ValidationError({"period": "La fecha inicial debe ser anterior o igual a la final."})
+        if end and end > today:
+            raise ValidationError({"period": "La fecha final no puede ser posterior a hoy."})
+        if start and end and (end - start).days > 36525:
+            raise ValidationError({"period": "El rango no puede superar 100 años."})
+        if start:
+            closings = closings.filter(closed_on__gte=start)
+        if end:
+            closings = closings.filter(closed_on__lte=end)
         first_day = today - timedelta(days=13)
         daily_counts = {
             item["day"]: item["count"]
@@ -59,14 +79,34 @@ class DashboardView(APIView):
             .values("day").annotate(count=Count("id"))
         }
         months = [(today.year + (today.month - 1 - offset) // 12, (today.month - 1 - offset) % 12 + 1) for offset in range(5, -1, -1)]
+        monthly_totals = {
+            (item["month"].year, item["month"].month): item["amount"]
+            for item in closings.filter(status=Closing.Status.CURRENT, operation="venta", currency="MXN", closed_on__gte=date(months[0][0], months[0][1], 1), closed_on__lte=today)
+            .annotate(month=TruncMonth("closed_on")).values("month").annotate(amount=Sum("amount"))
+        }
         monthly_sales = [
-            {"month": f"{year:04d}-{month:02d}", "amount": str(closings.filter(
-                status=Closing.Status.CURRENT, operation="venta", currency="MXN",
-                closed_on__year=year, closed_on__month=month, closed_on__lte=today,
-            ).aggregate(value=Sum("amount"))["value"] or Decimal("0"))}
+            {"month": f"{year:04d}-{month:02d}", "amount": str(monthly_totals.get((year, month), Decimal("0")))}
             for year, month in months
         ]
         current_closings = closings.filter(status=Closing.Status.CURRENT, closed_on__lte=today)
+        chart_end = end or today
+        chart_start = start or current_closings.order_by("closed_on").values_list("closed_on", flat=True).first() or (chart_end - timedelta(days=179))
+        chart_start = min(chart_start, chart_end)
+        span = (chart_end - chart_start).days + 1
+        granularity = "day" if span <= 14 else "week" if span <= 93 else "month" if span <= 1096 else "year"
+        buckets = []
+        cursor = chart_start
+        while cursor <= chart_end:
+            if granularity == "day":
+                next_cursor = cursor + timedelta(days=1)
+            elif granularity == "week":
+                next_cursor = cursor + timedelta(days=7)
+            elif granularity == "month":
+                next_cursor = date(cursor.year + (cursor.month == 12), cursor.month % 12 + 1, 1)
+            else:
+                next_cursor = date(cursor.year + 1, 1, 1)
+            buckets.append({"start": cursor.isoformat(), "end": min(next_cursor - timedelta(days=1), chart_end).isoformat(), "values": {}})
+            cursor = next_cursor
         money_by_currency = list(current_closings.values("currency").annotate(
             count=Count("id"),
             sales=Sum("amount", filter=Q(operation="venta")),
@@ -87,6 +127,13 @@ class DashboardView(APIView):
             else:
                 totals["agent_share"] += commission.agent_amount
                 totals["business_share"] += commission.business_amount
+            day = closing.closed_on.isoformat()
+            bucket = next((item for item in buckets if item["start"] <= day <= item["end"]), None)
+            if bucket is not None:
+                amounts = bucket["values"].setdefault(closing.currency, {"sales": Decimal("0"), "rentals": Decimal("0"), "commission": Decimal("0")})
+                amounts["sales" if closing.operation == "venta" else "rentals"] += closing.amount
+                if commission and commission.amount is not None:
+                    amounts["commission"] += commission.amount
         return Response({
             "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("starts_at")[:10]],
             "overdue_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("-starts_at")[:10]],
@@ -96,6 +143,8 @@ class DashboardView(APIView):
             "properties_by_status": list(properties.values("status").annotate(count=Count("id")).order_by("status")),
             "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
             "monthly_sales": monthly_sales,
+            "finance_period": {"from": chart_start.isoformat(), "to": chart_end.isoformat(), "granularity": granularity},
+            "finance_series": buckets,
             "sales_count": closings.filter(status=Closing.Status.CURRENT, operation="venta").count(),
             "sales_goal": {"target": organization.monthly_sales_target if organization else None, "count": goal_closings.filter(status=Closing.Status.CURRENT, operation="venta", closed_on__year=today.year, closed_on__month=today.month, closed_on__lte=today).count(), "scope": "equipo" if is_manager and not request.query_params.get("advisor") else "personal"},
             "recent_activity": [{"id": str(item.id), "contact_id": str(item.contact_id), "contact": item.contact.name, "type": item.type, "content": item.content, "occurred_at": item.occurred_at} for item in contacts.order_by("-occurred_at")[:10]],

@@ -106,6 +106,32 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_finance_period_filters_graph_and_totals_without_changing_goal(self):
+        today = timezone.localdate()
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        for name, owner, day, amount in (("recent", advisor, today, 100), ("older", advisor, today - timedelta(days=20), 200), ("other", other, today, 900)):
+            prop = Property.objects.create(title=name, type="casa", operation="venta", status="cerrada", price=amount, city="Tijuana", advisor=owner)
+            closing = Closing.objects.create(property=prop, contact=contact, advisor=owner, operation="venta", closed_on=day, amount=amount, currency="MXN")
+            CommissionEstimate.objects.create(closing=closing, percentage=5)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        week = client.get("/api/v1/dashboard/?period=week").json()
+        self.assertEqual(week["finance_period"]["granularity"], "day")
+        self.assertEqual(len(week["finance_series"]), 7)
+        self.assertEqual(float(week["finance_series"][-1]["values"]["MXN"]["sales"]), 100)
+        self.assertEqual(float(week["money_by_currency"][0]["sales"]), 100)
+        month = client.get("/api/v1/dashboard/?period=month").json()
+        self.assertEqual(month["finance_period"]["granularity"], "week")
+        self.assertEqual(float(month["money_by_currency"][0]["sales"]), 300)
+        self.assertEqual(week["sales_goal"], month["sales_goal"])
+        custom = client.get(f"/api/v1/dashboard/?period=custom&from={today - timedelta(days=20)}&to={today - timedelta(days=20)}").json()
+        self.assertEqual(float(custom["finance_series"][0]["values"]["MXN"]["sales"]), 200)
+        self.assertEqual(float(custom["money_by_currency"][0]["sales"]), 200)
+        self.assertEqual(client.get("/api/v1/dashboard/?period=custom&from=not-a-date&to=2020-01-01").status_code, 400)
+        self.assertEqual(client.get("/api/v1/dashboard/?period=custom&from=2020-01-02&to=2020-01-01").status_code, 400)
+
     def test_financial_totals_separate_currency_status_and_agent(self):
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
         other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
