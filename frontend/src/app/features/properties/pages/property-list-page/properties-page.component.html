@@ -63,24 +63,21 @@
       </select>
     </label>
 
-    <label class="filter-field filter-field--search">
-      <span>Búsqueda</span>
-      <div class="search-local">
-        <i class="fa-solid fa-magnifying-glass" style="color: #999"></i>
-        <input
-          type="text"
-          placeholder="Clave, dirección o título..."
-          [(ngModel)]="filtroBusqueda"
-          (input)="reiniciarPagina()"
-        />
-      </div>
-    </label>
-  </div>
-
-  <div class="filters-footer">
-    <button class="btn-clear" type="button" (click)="limpiarFiltros()">
-      Limpiar
-    </button>
+    <div class="search-row">
+      <label class="filter-field filter-field--search">
+        <span>Búsqueda</span>
+        <div class="search-local">
+          <i class="fa-solid fa-magnifying-glass" style="color: #999"></i>
+          <input
+            type="text"
+            placeholder="Clave, dirección o título..."
+            [(ngModel)]="filtroBusqueda"
+            (input)="reiniciarPagina()"
+          />
+        </div>
+      </label>
+      <div class="filters-footer"><button class="btn-clear" type="button" (click)="limpiarFiltros()">Limpiar</button></div>
+    </div>
   </div>
 
   @if (loading) { <p role="status">Cargando propiedades…</p> }
