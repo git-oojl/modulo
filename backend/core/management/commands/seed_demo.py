@@ -1,5 +1,6 @@
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+import json
 from pathlib import Path
 
 from django.core.files.base import ContentFile
@@ -127,31 +128,29 @@ class Command(BaseCommand):
                 media.delete()
 
     def seed_photographed_properties(self, users):
-        definitions = (
-            ("casa-chapultepec-fotos", "Casa en Caborca, Chapultepec", "casa", "venta", "6500000", "Chapultepec", "camila.ramos"),
-            ("casa-las-palmas-fotos", "Casa en Las Palmas", "casa", "venta", "4950000", "Las Palmas", "diego.mendoza"),
-            ("casa-agua-caliente-fotos", "Casa en Residencial Agua Caliente", "casa", "venta", "7900000", "Agua Caliente", "sofia.soto"),
-            ("depa-playas-fotos", "Departamento Costa by Frasa", "departamento", "renta", "24500", "Playas de Tijuana", "mateo.ruiz"),
-            ("depa-rio-fotos", "Departamento en Zona Río", "departamento", "venta", "3400000", "Zona Río", "camila.ramos"),
-            ("depa-colinas-fotos", "Departamento en Bonaterra", "departamento", "venta", "2800000", "Colinas de California", "diego.mendoza"),
-        )
         root = Path(__file__).resolve().parents[2] / "seed_photos"
-        for key, title, kind, operation, price, neighborhood, advisor in definitions:
-            property, _ = Property.objects.update_or_create(title=title, advisor=users[advisor], defaults={
-                "description": "Conoce los espacios de esta propiedad y agenda una visita.", "type": kind,
-                "operation": operation, "status": Property.Status.ACTIVE, "price": Decimal(price),
-                "currency": "MXN", "country": "México", "state": "Baja California", "city": "Tijuana",
-                "neighborhood": neighborhood, "public_location": f"{neighborhood}, Tijuana", "is_public": True,
+        definitions = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        for index, item in enumerate(definitions):
+            key, title = item["key"], item["title"]
+            city, neighborhood = item["city"], item["neighborhood"]
+            price = Decimal(item["price"]) if item["price"] != "0" else Decimal(2250000 + index * 137500)
+            property, _ = Property.objects.get_or_create(title=title, advisor=users[item["advisor"]], defaults={
+                "description": "Fotografías de la propiedad. Precio y tipo de operación de ejemplo; confirmar antes de publicar.", "type": item["kind"],
+                "operation": item["operation"], "status": Property.Status.ACTIVE, "price": price,
+                "currency": "MXN", "country": "México", "state": "Baja California", "city": city,
+                "neighborhood": neighborhood, "public_location": f"{neighborhood}, {city}" if city != "Por confirmar" else neighborhood, "is_public": False,
             })
-            photos = sorted((root / key).glob("*.webp"))
+            photos = [root / key / name for name in item["photos"]]
             if not photos:
                 raise RuntimeError(f"Faltan fotografías de semilla para {key} en {root}.")
-            for index, photo in enumerate(photos):
+            for photo_index, photo in enumerate(photos):
+                if not photo.is_file():
+                    raise RuntimeError(f"Falta la fotografía de semilla {photo}.")
                 filename = f"seed-{key}-{photo.stem}.webp"
                 if property.media.filter(file__endswith=filename).exists():
                     continue
-                media = PropertyMedia(property=property, alt_text=f"{title} - foto {index + 1}", sort_order=index,
-                                      is_cover=index == 0 and not property.media.filter(is_cover=True).exists())
+                media = PropertyMedia(property=property, alt_text=f"{title} - foto {photo_index + 1}", sort_order=photo_index,
+                                      is_cover=not property.media.filter(is_cover=True).exists())
                 media.file.save(filename, ContentFile(photo.read_bytes()), save=True)
         return len(definitions)
 

@@ -1,0 +1,514 @@
+[
+  {
+    "key": "casa-avenida-panamericana-panamericano-tijuana",
+    "title": "Casa en Avenida Panamericana, Panamericano, Tijuana",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Panamericano",
+    "advisor": "camila.ramos",
+    "source_folder": "CASA - Avenida Panamericana, Panamericano, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp"
+    ]
+  },
+  {
+    "key": "casa-burdeos-residencial-tijuana-vinas-del-mar-tijuana",
+    "title": "Casa en Burdeos Residencial Tijuana, Viñas del Mar, Tijuana",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Viñas del Mar",
+    "advisor": "diego.mendoza",
+    "source_folder": "CASA - Burdeos Residencial Tijuana, Viñas del Mar, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp"
+    ]
+  },
+  {
+    "key": "casa-chapultepec-fotos",
+    "title": "Casa en Caborca, Chapultepec",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "6500000",
+    "city": "Tijuana",
+    "neighborhood": "Chapultepec",
+    "advisor": "camila.ramos",
+    "source_folder": "CASA - Caborca , Chapultepec, Tijuana",
+    "photos": [
+      "02.webp",
+      "03.webp",
+      "04.webp",
+      "01.webp",
+      "05.webp",
+      "archivo-01.webp"
+    ]
+  },
+  {
+    "key": "casa-las-palmas-fotos",
+    "title": "Casa en Las Palmas",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "4950000",
+    "city": "Tijuana",
+    "neighborhood": "Las Palmas",
+    "advisor": "diego.mendoza",
+    "source_folder": "CASA - Calle Sacramento, Las Palmas, Tijuana",
+    "photos": [
+      "02.webp",
+      "03.webp",
+      "04.webp",
+      "01.webp",
+      "05.webp"
+    ]
+  },
+  {
+    "key": "casa-canada-real-del-mar-tijuana",
+    "title": "Casa en Cañada, Real del Mar, Tijuana",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Real del Mar",
+    "advisor": "camila.ramos",
+    "source_folder": "CASA - Cañada, Real del Mar, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp",
+      "archivo-07.webp"
+    ]
+  },
+  {
+    "key": "casa-agua-caliente-fotos",
+    "title": "Casa en Residencial Agua Caliente",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "7900000",
+    "city": "Tijuana",
+    "neighborhood": "Agua Caliente",
+    "advisor": "sofia.soto",
+    "source_folder": "CASA - Residencial Agua Caliente, Parque Mariposa",
+    "photos": [
+      "02.webp",
+      "03.webp",
+      "04.webp",
+      "01.webp",
+      "05.webp",
+      "archivo-01.webp"
+    ]
+  },
+  {
+    "key": "casa-somos-ruba-santa-fe-3era-seccion-santa-fe",
+    "title": "Casa en SOMOS RUBA, Santa Fe - 3era Sección, Santa Fe",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Santa Fe - 3era Sección",
+    "advisor": "sofia.soto",
+    "source_folder": "CASA - SOMOS RUBA, Santa Fe - 3era Sección, Santa Fe",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp",
+      "archivo-07.webp",
+      "archivo-08.webp"
+    ]
+  },
+  {
+    "key": "casa-suenos-del-mar-alberto-bustamante-tijuana",
+    "title": "Casa en Suenos del mar, Alberto Bustamante, Tijuana",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Alberto Bustamante",
+    "advisor": "mateo.ruiz",
+    "source_folder": "CASA - Suenos del mar, Alberto Bustamante, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp"
+    ]
+  },
+  {
+    "key": "casa-valparaiso-zona-este-tijuana",
+    "title": "Casa en Valparaíso, Zona Este, Tijuana",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Zona Este",
+    "advisor": "camila.ramos",
+    "source_folder": "CASA - Valparaíso, Zona Este, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp"
+    ]
+  },
+  {
+    "key": "casa-blvd-valparaiso-santa-fe-tijuana",
+    "title": "Casa en blvd valparaiso , Santa Fe, Tijuana",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Santa Fe",
+    "advisor": "diego.mendoza",
+    "source_folder": "CASA - blvd valparaiso , Santa Fe, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp"
+    ]
+  },
+  {
+    "key": "casa-el-dorado-residencial-calle-domingo-arrieta",
+    "title": "Casa en El Dorado Residencial, Calle Domingo Arrieta",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Calle Domingo Arrieta",
+    "advisor": "sofia.soto",
+    "source_folder": "Casa - El Dorado Residencial, Calle Domingo Arrieta",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp"
+    ]
+  },
+  {
+    "key": "casa-francisco-villa-calle-anahuac",
+    "title": "Casa en Francisco Villa, Calle Anáhuac",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Calle Anáhuac",
+    "advisor": "mateo.ruiz",
+    "source_folder": "Casa - Francisco Villa, Calle Anáhuac",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp",
+      "archivo-07.webp"
+    ]
+  },
+  {
+    "key": "casa-loma-blanca-2-calle-loma-bonita",
+    "title": "Casa en Loma Blanca 2, Calle Loma Bonita",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Calle Loma Bonita",
+    "advisor": "camila.ramos",
+    "source_folder": "Casa - Loma Blanca 2, Calle Loma Bonita",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp"
+    ]
+  },
+  {
+    "key": "casa-murua-valle-alto",
+    "title": "Casa en Murua, Valle Alto",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Valle Alto",
+    "advisor": "diego.mendoza",
+    "source_folder": "Casa - Murua, Valle Alto",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp",
+      "archivo-07.webp"
+    ]
+  },
+  {
+    "key": "casa-pacifico-aguaje-de-la-tuna-1ra-secc",
+    "title": "Casa en Pacifíco, Aguaje de la Tuna 1RA Secc",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Aguaje de la Tuna 1RA Secc",
+    "advisor": "sofia.soto",
+    "source_folder": "Casa - Pacifíco, Aguaje de la Tuna 1RA Secc",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp"
+    ]
+  },
+  {
+    "key": "casa-pacifico-rio-magdalena",
+    "title": "Casa en Pacifíco, Rio Magdalena",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Por confirmar",
+    "neighborhood": "Rio Magdalena",
+    "advisor": "mateo.ruiz",
+    "source_folder": "Casa - Pacifíco, Rio Magdalena",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp"
+    ]
+  },
+  {
+    "key": "casa-playas-de-rosarito-loma-blanca-2",
+    "title": "Casa en Playas de Rosarito, Loma Blanca 2",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Playas de Rosarito",
+    "neighborhood": "Loma Blanca 2",
+    "advisor": "camila.ramos",
+    "source_folder": "Casa - Playas de Rosarito, Loma Blanca 2",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp",
+      "archivo-07.webp",
+      "archivo-08.webp"
+    ]
+  },
+  {
+    "key": "casa-rio-tijuana-3ra-etapa-buena-aventura",
+    "title": "Casa en Rio Tijuana 3RA Etapa, Buena Aventura",
+    "kind": "casa",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Buena Aventura",
+    "advisor": "diego.mendoza",
+    "source_folder": "Casa - Rio Tijuana 3RA Etapa, Buena Aventura",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp",
+      "archivo-06.webp",
+      "archivo-07.webp",
+      "archivo-08.webp"
+    ]
+  },
+  {
+    "key": "depa-altamira-plus-tijuana-porticos-de-san-antonio-tijuana",
+    "title": "Departamento en Altamira Plus Tijuana, Pórticos de San Antonio, Tijuana",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Pórticos de San Antonio",
+    "advisor": "sofia.soto",
+    "source_folder": "DEPA - Altamira Plus Tijuana, Pórticos de San Antonio, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp"
+    ]
+  },
+  {
+    "key": "depa-av-matamoros-1936-independencia-tijuana",
+    "title": "Departamento en Av. Matamoros 1936, Independencia, Tijuana",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Independencia",
+    "advisor": "mateo.ruiz",
+    "source_folder": "DEPA - Av. Matamoros 1936, Independencia, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp"
+    ]
+  },
+  {
+    "key": "depa-colinas-fotos",
+    "title": "Departamento en Bonaterra",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "2800000",
+    "city": "Tijuana",
+    "neighborhood": "Colinas de California",
+    "advisor": "diego.mendoza",
+    "source_folder": "DEPA - Bonaterra, Colinas de California, Tijuana",
+    "photos": [
+      "01.webp",
+      "02.webp",
+      "03.webp",
+      "04.webp"
+    ]
+  },
+  {
+    "key": "depa-playas-fotos",
+    "title": "Departamento Costa by Frasa",
+    "kind": "departamento",
+    "operation": "renta",
+    "price": "24500",
+    "city": "Tijuana",
+    "neighborhood": "Playas de Tijuana",
+    "advisor": "mateo.ruiz",
+    "source_folder": "DEPA - Costa by Frasa, Playas de Tijuana, Tijuana",
+    "photos": [
+      "01.webp",
+      "02.webp",
+      "03.webp",
+      "04.webp"
+    ]
+  },
+  {
+    "key": "depa-espana-madero-tijuana",
+    "title": "Departamento en España, Madero, Tijuana",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Madero",
+    "advisor": "sofia.soto",
+    "source_folder": "DEPA - España, Madero, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp"
+    ]
+  },
+  {
+    "key": "depa-rio-fotos",
+    "title": "Departamento en Zona Río",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "3400000",
+    "city": "Tijuana",
+    "neighborhood": "Zona Río",
+    "advisor": "camila.ramos",
+    "source_folder": "DEPA - Frida Khalo 10606, Zona Urbana Río Tijuana, Tijuana",
+    "photos": [
+      "02.webp",
+      "01.webp",
+      "03.webp",
+      "04.webp",
+      "05.webp",
+      "archivo-01.webp"
+    ]
+  },
+  {
+    "key": "depa-jesus-maria-altiplano-tijuana",
+    "title": "Departamento en Jesus Maria, Altiplano, Tijuana",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Altiplano",
+    "advisor": "camila.ramos",
+    "source_folder": "DEPA - Jesus Maria, Altiplano, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp"
+    ]
+  },
+  {
+    "key": "depa-mayas-manuel-rivera-anaya-tijuana",
+    "title": "Departamento en Mayas, Manuel Rivera Anaya, Tijuana",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Manuel Rivera Anaya",
+    "advisor": "diego.mendoza",
+    "source_folder": "DEPA - Mayas, Manuel Rivera Anaya, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp"
+    ]
+  },
+  {
+    "key": "depa-privada-rodano-vinas-del-mar-ii-tijuana",
+    "title": "Departamento en Privada Rodano, Viñas del Mar II, Tijuana",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Viñas del Mar II",
+    "advisor": "sofia.soto",
+    "source_folder": "DEPA - Privada Rodano, Viñas del Mar II, Tijuana",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp"
+    ]
+  },
+  {
+    "key": "depa-via-rapida-oriente-1500-tijuana-baja-california-norte",
+    "title": "Departamento en Vía Rápida Oriente 1500, Tijuana, Baja California Norte",
+    "kind": "departamento",
+    "operation": "venta",
+    "price": "0",
+    "city": "Tijuana",
+    "neighborhood": "Tijuana",
+    "advisor": "mateo.ruiz",
+    "source_folder": "DEPA - Vía Rápida Oriente 1500, Tijuana, Baja California Norte",
+    "photos": [
+      "archivo-01.webp",
+      "archivo-02.webp",
+      "archivo-03.webp",
+      "archivo-04.webp",
+      "archivo-05.webp"
+    ]
+  }
+]

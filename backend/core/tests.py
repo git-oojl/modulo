@@ -24,20 +24,26 @@ class DemoSeedTests(TestCase):
 
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
+        photographed = Property.objects.get(title="Casa en Caborca, Chapultepec")
+        photographed.price = 1234567
+        photographed.save(update_fields=("price",))
         call_command("seed_demo", verbosity=0)
 
-        self.assertEqual(Property.objects.count(), 18)
+        photographed.refresh_from_db()
+        self.assertEqual(photographed.price, 1234567)
+        self.assertEqual(Property.objects.count(), 40)
         self.assertFalse(Property.objects.filter(title__startswith="DEMO · ").exists())
         self.assertEqual(Contact.objects.count(), 12)
-        self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 6)
-        self.assertEqual(PropertyMedia.objects.count(), 28)
+        self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 28)
+        self.assertEqual(PropertyMedia.objects.count(), 148)
+        self.assertEqual(Property.objects.filter(media__isnull=False).distinct().count(), 28)
         self.assertFalse(PropertyMedia.objects.filter(file__endswith=".svg").exists())
         self.assertEqual(Closing.objects.count(), 2)
         self.assertEqual(Closing.objects.filter(status=Closing.Status.CURRENT).count(), 1)
         self.assertEqual(Property.objects.filter(status=Property.Status.CLOSED).count(), 2)
-        self.assertEqual(Property.objects.filter(city="Tijuana").count(), 12)
+        self.assertGreater(Property.objects.filter(city="Tijuana").count(), 12)
         self.assertEqual(Property.objects.filter(city="Mexicali").count(), 5)
-        self.assertEqual(Property.objects.filter(city="Playas de Rosarito").count(), 1)
+        self.assertEqual(Property.objects.filter(city="Playas de Rosarito").count(), 2)
 
     def test_seed_updates_legacy_titles(self):
         call_command("seed_demo", verbosity=0)
@@ -49,7 +55,7 @@ class DemoSeedTests(TestCase):
 
         property.refresh_from_db()
         self.assertEqual(property.title, "Casa contemporánea en Cacho")
-        self.assertEqual(Property.objects.count(), 18)
+        self.assertEqual(Property.objects.count(), 40)
 
     def test_seed_preserves_user_media(self):
         call_command("seed_demo", verbosity=0)
