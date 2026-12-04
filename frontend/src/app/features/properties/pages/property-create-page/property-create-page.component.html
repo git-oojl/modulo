@@ -1,6 +1,5 @@
 <section class="placeholder">
   <h1>Nueva propiedad</h1>
-  <p>Alta de inmueble, estado y visibilidad pública.</p>
   @if (error()) { <p role="alert">{{ error() }}</p> }
   <form (ngSubmit)="save()">
     <label>Título<input name="title" required [(ngModel)]="form.title" /></label>
