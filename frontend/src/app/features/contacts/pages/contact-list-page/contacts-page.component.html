@@ -1,6 +1,4 @@
 <section class="contacts" aria-labelledby="contacts-title">
-  @if (contactDirectory.loading) { <p role="status">Cargando contactos…</p> }
-  @if (contactDirectory.error) { <p role="alert">{{ contactDirectory.error }} <button type="button" (click)="contactDirectory.reload()">Reintentar</button></p> }
   @if (showNewContactForm) {
     <div class="contacts__content new-contact">
       <h1 class="new-contact__title" id="contacts-title">Contacto nuevo</h1>
@@ -132,23 +130,11 @@
           Contacto nuevo
         </button>
       </div>
+      @if (contactDirectory.loading) { <p role="status">Cargando contactos…</p> }
+      @if (contactDirectory.error) { <p role="alert">{{ contactDirectory.error }} <button type="button" (click)="contactDirectory.reload()">Reintentar</button></p> }
 
       <form class="filters" aria-label="Filtros de contactos">
-        <label class="filters__field filters__field--search">
-          <span>Búsqueda</span>
-          <div class="filters__search-control">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m16 16 4 4" />
-            </svg>
-            <input
-              type="search"
-              name="contactSearch"
-              placeholder="Nombre, Teléfono, Correo"
-              [(ngModel)]="contactSearch"
-            />
-          </div>
-        </label>
+
         <label class="filters__field">
           <span>Tipo</span>
           <select name="contactTypeFilter" [(ngModel)]="selectedContactType">
@@ -176,13 +162,25 @@
             }
           </select>
         </label>
+        <div class="filters__search-row">
+        <label class="filters__field filters__field--search">
+          <span>Búsqueda</span>
+          <div class="filters__search-control">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <input
+              type="search"
+              name="contactSearch"
+              placeholder="Nombre, Teléfono, Correo"
+              [(ngModel)]="contactSearch"
+            />
+          </div>
+        </label>
+          <button class="filters__clear" type="button" (click)="clearContactFilters()">Limpiar</button>
+        </div>
       </form>
-
-      <div class="filters__footer">
-        <button class="filters__clear" type="button" (click)="clearContactFilters()">
-          Limpiar
-        </button>
-      </div>
 
       <div class="contacts-table__surface">
         <div class="contacts-table__scroll">
@@ -292,3 +290,4 @@
     </div>
   }
 </section>
+

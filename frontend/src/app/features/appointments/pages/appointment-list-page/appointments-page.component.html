@@ -1,10 +1,10 @@
 <section class="page" aria-labelledby="appointments-title">
-  @if (loading) { <p role="status">Cargando citas…</p> }
-  @if (loadError) { <p role="alert">{{ loadError }} <button type="button" (click)="load()">Reintentar</button></p> }
   <header class="page__header">
     <div><h1 id="appointments-title">Citas</h1></div>
     <button class="btn-primary" type="button" (click)="abrirModalNuevo()"><mat-icon>add</mat-icon>Nueva Cita</button>
   </header>
+  @if (loading) { <p role="status">Cargando citas…</p> }
+  @if (loadError) { <p role="alert">{{ loadError }} <button type="button" (click)="load()">Reintentar</button></p> }
 
   <div class="filters-card">
     <div class="filters-grid">

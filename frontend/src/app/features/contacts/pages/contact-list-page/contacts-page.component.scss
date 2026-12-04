@@ -248,14 +248,15 @@ h1 {
   width: 100%;
   box-sizing: border-box;
   max-width: none;
-  grid-template-columns: minmax(20rem, 2fr) repeat(3, minmax(9rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   padding: 1.25rem;
 }
 
 .filters__field--search {
-  grid-column: auto;
+  flex: 1;
 }
+.filters__search-row { grid-column: 1 / -1; display: flex; gap: 1rem; align-items: flex-end; min-width: 0; }
 
 .filters__field {
   display: flex;
