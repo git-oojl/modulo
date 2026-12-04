@@ -8,12 +8,11 @@
 
   <div class="filters-card">
     <div class="filters-grid">
-      <div class="filter-group"><label for="search-input">Búsqueda</label><div class="search-input-wrapper"><mat-icon>search</mat-icon><input id="search-input" type="search" [(ngModel)]="busqueda" placeholder="Contacto, propiedad o asesor..." /></div></div>
       <div class="filter-group"><label for="filter-estado">Estatus</label><select id="filter-estado" class="filter-select" [(ngModel)]="selectedStatus"><option value="todos">Todos</option><option value="programada">Programada</option><option value="confirmada">Confirmada</option><option value="completada">Completada</option><option value="cancelada">Cancelada</option><option value="no_asistio">No asistió</option></select></div>
       <div class="filter-group"><label for="filter-proposito">Propósito</label><select id="filter-proposito" class="filter-select" [(ngModel)]="selectedPurpose"><option value="todos">Todos</option><option value="visita">Visita</option><option value="captacion">Captación</option><option value="cierre">Cierre</option><option value="otro">Otro</option></select></div>
       <div class="filter-group"><label for="filter-agente">Agente</label><select id="filter-agente" class="filter-select" [(ngModel)]="selectedAgent"><option value="todos">Todos</option>@for (agent of availableAgents; track agent.id) { <option [value]="agent.id">{{ agent.name }}</option> }</select></div>
+      <div class="search-row"><div class="filter-group search-group"><label for="search-input">Búsqueda</label><div class="search-input-wrapper"><mat-icon>search</mat-icon><input id="search-input" type="search" [(ngModel)]="busqueda" placeholder="Contacto, propiedad o asesor..." /></div></div><button class="btn-clear" type="button" (click)="limpiarFiltros()">Limpiar</button></div>
     </div>
-    <div class="filters-actions"><button class="btn-clear" type="button" (click)="limpiarFiltros()">Limpiar</button></div>
   </div>
 
   <article class="card table-card"><div class="table-responsive"><table class="data-table"><colgroup><col style="width: 21%" /><col style="width: 23%" /><col style="width: 15%" /><col style="width: 15%" /><col style="width: 16%" /><col style="width: 10%" /></colgroup><thead><tr><th>FECHA / HORA</th><th>CONTACTO</th><th>PROPÓSITO</th><th>ESTATUS</th><th>AGENTE</th><th class="text-center">ACCIÓN</th></tr></thead><tbody>
