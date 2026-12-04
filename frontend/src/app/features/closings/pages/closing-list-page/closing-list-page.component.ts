@@ -24,8 +24,12 @@ export class ClosingListPageComponent {
   busqueda = '';
   selectedOperation = 'todas'; selectedStatus = 'todos'; selectedCommissionStatus = 'todos';
   cierres: ReturnType<ClosingListPageComponent['toRow']>[] = [];
+  loading = false; loadError = '';
   constructor() { this.load(); }
-  load(): void { this.api.list().subscribe({ next: ({ results }) => this.cierres = results.map((item) => this.toRow(item)) }); }
+  load(): void {
+    this.loading = true; this.loadError = '';
+    this.api.list().subscribe({ next: ({ results }) => this.cierres = results.map((item) => this.toRow(item)), complete: () => this.loading = false, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; } });
+  }
 
   limpiarFiltros() {
     this.busqueda = '';

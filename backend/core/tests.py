@@ -24,6 +24,7 @@ class DemoSeedTests(TestCase):
         call_command("seed_demo", verbosity=0)
 
         self.assertEqual(Property.objects.count(), 12)
+        self.assertFalse(Property.objects.filter(title__startswith="DEMO · ").exists())
         self.assertEqual(Contact.objects.count(), 12)
         self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 12)
         self.assertEqual(Closing.objects.count(), 2)
@@ -32,6 +33,18 @@ class DemoSeedTests(TestCase):
         self.assertEqual(Property.objects.filter(city="Tijuana").count(), 6)
         self.assertEqual(Property.objects.filter(city="Mexicali").count(), 5)
         self.assertEqual(Property.objects.filter(city="Playas de Rosarito").count(), 1)
+
+    def test_seed_actualiza_etiquetas_anteriores_sin_duplicar_inmuebles(self):
+        call_command("seed_demo", verbosity=0)
+        property = Property.objects.get(title="Casa contemporánea en Cacho")
+        property.title = "DEMO · Casa contemporánea en Cacho"
+        property.save(update_fields=("title",))
+
+        call_command("seed_demo", verbosity=0)
+
+        property.refresh_from_db()
+        self.assertEqual(property.title, "Casa contemporánea en Cacho")
+        self.assertEqual(Property.objects.count(), 12)
 
 
 class DashboardScopeTests(TestCase):

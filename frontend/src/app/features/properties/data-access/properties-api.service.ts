@@ -47,7 +47,7 @@ export class PropertiesApiService extends ApiClientService {
   list(filters: Record<string, string | undefined> = {}): Observable<PaginatedResponse<PropertyDto>> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) if (value?.trim()) params = params.set(key, value.trim());
-    return this.http.get<PaginatedResponse<PropertyDto>>(`${this.resource}/`, { params });
+    return this.getAllPages<PropertyDto>(`${this.resource}/`, params);
   }
 
   get(id: string): Observable<PropertyDto> { return this.http.get<PropertyDto>(`${this.resource}/${id}/`); }

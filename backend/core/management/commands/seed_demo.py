@@ -24,13 +24,18 @@ class Command(BaseCommand):
         organization = Organization.objects.first()
         if organization is None:
             organization = Organization.objects.create(
-                name="Modulo Bienes Raíces Baja California · DEMO",
-                legal_name="Modulo Bienes Raíces Baja California, S.A. de C.V. · DEMO",
+                name="Modulo Bienes Raíces Baja California",
+                legal_name="Modulo Bienes Raíces Baja California, S.A. de C.V.",
                 timezone="America/Tijuana",
                 default_language="es-MX",
                 currency="MXN",
                 public_catalogue_enabled=False,
             )
+        if organization.name == "Modulo Bienes Raíces Baja California · DEMO":
+            organization.name = "Modulo Bienes Raíces Baja California"
+            if organization.legal_name == "Modulo Bienes Raíces Baja California, S.A. de C.V. · DEMO":
+                organization.legal_name = "Modulo Bienes Raíces Baja California, S.A. de C.V."
+            organization.save(update_fields=("name", "legal_name", "updated_at"))
         sources = self.seed_sources()
         users = self.seed_users()
         properties = self.seed_properties(users)
@@ -95,16 +100,19 @@ class Command(BaseCommand):
             defaults = {
                     "description": description, "type": type, "operation": operation, "status": status, "price": Decimal(price), "currency": "MXN", "country": "México", "state": "Baja California", "city": city, "neighborhood": neighborhood,
                     "address": f"Dirección privada de {neighborhood}, {city}", "public_location": f"{neighborhood}, {city}", "bedrooms": bedrooms, "bathrooms": bathrooms, "parking_spaces": parking, "area_m2": Decimal(area) if area else None, "land_area_m2": Decimal(land_area) if land_area else None,
-                    "features": ["Datos sintéticos", "Demo", "Visita con cita previa"], "advisor": users[advisor], "is_public": is_public,
+                    "features": ["Visita con cita previa"], "advisor": users[advisor], "is_public": is_public,
             }
+            clean_title = title.removeprefix("DEMO · ")
             property = Property.objects.filter(title__in=(title, *legacy_titles.get(key, ()))).first()
+            if not property:
+                property = Property.objects.filter(title=clean_title, advisor=users[advisor]).first()
             if property:
                 for field, value in defaults.items():
                     setattr(property, field, value)
-                property.title = title
+                property.title = clean_title
                 property.save()
             else:
-                property = Property.objects.create(title=title, **defaults)
+                property = Property.objects.create(title=clean_title, **defaults)
             self.ensure_cover(property, key)
             properties[key] = property
         return properties
@@ -114,8 +122,8 @@ class Command(BaseCommand):
             return
         colors = {"casa": "#14532d", "depa": "#1d4ed8", "loft": "#0f766e", "terreno": "#a16207", "oficina": "#5b21b6", "local": "#9f1239"}
         color = next((value for prefix, value in colors.items() if key.startswith(prefix)), "#334155")
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="{color}"/><text x="80" y="450" fill="white" font-family="Arial" font-size="58">Modulo · {key}</text><text x="80" y="525" fill="white" font-family="Arial" font-size="28">Imagen sintética de demostración</text></svg>'
-        media = PropertyMedia(property=property, alt_text=f"Imagen de demostración: {property.title}", sort_order=0, is_cover=True)
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="{color}"/><text x="80" y="450" fill="white" font-family="Arial" font-size="58">Modulo</text></svg>'
+        media = PropertyMedia(property=property, alt_text=f"Imagen de {property.title}", sort_order=0, is_cover=True)
         media.file.save(f"demo-{key}.svg", ContentFile(svg.encode("utf-8")), save=True)
 
     def seed_contacts(self, users, sources):

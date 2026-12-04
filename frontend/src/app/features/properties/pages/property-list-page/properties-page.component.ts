@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { PropertiesApiService, PropertyDto } from '../../data-access/properties-api.service';
 
 export interface Propiedad {
@@ -14,26 +15,33 @@ export interface Propiedad {
   precio: string;
   agente: string;
   estado: string; // Publicadas, En proceso, etc.
+  imagen?: string;
 }
 
 @Component({
   selector: 'app-properties-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './properties-page.component.html',
   styleUrl: './properties-page.component.scss',
 })
 export class PropertiesPageComponent {
   private readonly api = inject(PropertiesApiService);
   propiedades: Propiedad[] = [];
+  loading = false;
+  loadError = '';
 
   constructor() {
     this.loadProperties();
   }
 
   loadProperties(): void {
+    this.loading = true;
+    this.loadError = '';
     this.api.list().subscribe({
-      next: ({ results }) => (this.propiedades = results.map((property) => this.toRow(property))),
+      next: ({ results }) => { this.propiedades = results.map((property) => this.toRow(property)); },
+      complete: () => { this.loading = false; },
+      error: () => { this.loading = false; this.loadError = 'No se pudo cargar el inventario. Comprueba la conexión e inténtalo de nuevo.'; },
     });
   }
 
@@ -59,7 +67,7 @@ export class PropertiesPageComponent {
     return [
       { nombre: 'Publicadas', cantidad: this.contarPorEstado('Publicadas') },
       { nombre: 'En proceso', cantidad: this.contarPorEstado('En proceso') },
-      { nombre: 'Por expirar', cantidad: this.contarPorEstado('Por expirar') },
+      { nombre: 'Reservadas', cantidad: this.contarPorEstado('Reservadas') },
       { nombre: 'Vendidas', cantidad: this.contarPorEstado('Vendidas') },
       { nombre: 'Archivadas', cantidad: this.contarPorEstado('Archivadas') },
     ];
@@ -252,6 +260,7 @@ export class PropertiesPageComponent {
       precio: new Intl.NumberFormat('es-MX', { style: 'currency', currency: property.currency || 'MXN' }).format(Number(property.price)),
       agente: property.advisor?.display_name ?? 'Sin asignar',
       estado: this.toDisplayStatus(property.status),
+      imagen: property.media.find((media) => media.is_cover)?.file,
     };
   }
 
@@ -264,7 +273,7 @@ export class PropertiesPageComponent {
     const labels: Record<PropertyDto['status'], string> = {
       activa: 'Publicadas',
       borrador: 'En proceso',
-      reservada: 'Por expirar',
+      reservada: 'Reservadas',
       cerrada: 'Vendidas',
       archivada: 'Archivadas',
     };

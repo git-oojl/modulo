@@ -65,7 +65,7 @@ export class ContactsApiService extends ApiClientService {
     for (const [key, value] of Object.entries(filters)) {
       if (value?.trim()) params = params.set(key, value.trim());
     }
-    return this.http.get<PaginatedResponse<ContactDto>>(`${this.resource}/`, { params });
+    return this.getAllPages<ContactDto>(`${this.resource}/`, params);
   }
 
   get(id: string): Observable<ContactDto> {

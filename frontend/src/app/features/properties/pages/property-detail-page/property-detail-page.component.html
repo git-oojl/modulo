@@ -7,7 +7,7 @@
     <p>Responsable: {{ item.advisor?.display_name || 'Sin asignar' }}</p>
     <p>Visibilidad pública: {{ item.is_public ? 'Publicada' : 'Interna' }}</p>
     <h2>Medios</h2>
-    <ul>@for (media of item.media; track media.id) { <li><a [href]="media.file" target="_blank" rel="noopener">{{ media.alt_text || 'Archivo de propiedad' }}</a></li> } @empty { <li>Sin medios adjuntos.</li> }</ul>
+    <div class="property-gallery">@for (media of item.media; track media.id) { <a [href]="media.file" target="_blank" rel="noopener">@if (!media.file.toLowerCase().includes('.pdf')) { <img [src]="media.file" [alt]="media.alt_text || item.title" loading="lazy" /> } @else { {{ media.alt_text || 'Documento de propiedad' }} }</a> } @empty { <p>Sin medios adjuntos.</p> }</div>
     <a [routerLink]="['/app/propiedades', item.id, 'editar']">Editar propiedad</a>
   } @else {
     <h1>Detalle de propiedad</h1>

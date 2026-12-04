@@ -6,13 +6,21 @@ import { ContactDto, ContactsApiService } from './contacts-api.service';
 export class ContactDirectoryService {
   private readonly api = inject(ContactsApiService);
   contacts: ContactRow[] = [];
+  loading = false;
+  error = '';
 
   constructor() {
     this.reload();
   }
 
   reload(): void {
-    this.api.list().subscribe({ next: ({ results }) => (this.contacts = results.map((item) => this.toRow(item))) });
+    this.loading = true;
+    this.error = '';
+    this.api.list().subscribe({
+      next: ({ results }) => { this.contacts = results.map((item) => this.toRow(item)); },
+      complete: () => { this.loading = false; },
+      error: () => { this.loading = false; this.error = 'No se pudieron cargar los contactos. Comprueba la conexión.'; },
+    });
   }
 
   findById(id: string): ContactRow | undefined {
@@ -30,11 +38,11 @@ export class ContactDirectoryService {
         .join(' · '),
     };
     const request = this.findById(contact.id) ? this.api.update(contact.id, payload) : this.api.create(payload);
-    request.subscribe({ next: () => this.reload() });
+    request.subscribe({ next: () => this.reload(), error: () => { this.error = 'No se pudo guardar el contacto.'; } });
   }
 
   delete(id: string): void {
-    this.api.archive(id).subscribe({ next: () => this.reload() });
+    this.api.archive(id).subscribe({ next: () => this.reload(), error: () => { this.error = 'No se pudo archivar el contacto.'; } });
   }
 
   private toRow(contact: ContactDto): ContactRow {

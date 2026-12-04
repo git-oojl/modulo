@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, isDevMode, signal } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
 import { AuthenticatedUser } from './auth.models';
+
+interface ApiUser { id: string; display_name: string; role: AuthenticatedUser['role']; }
 import {
   DevelopmentMode,
   PreviewViewer,
@@ -86,8 +88,9 @@ export class AuthService {
   login(username: string, password: string): Observable<AuthenticatedUser> {
     return this.http.get('/api/v1/auth/csrf/').pipe(
       switchMap(() =>
-        this.http.post<AuthenticatedUser>('/api/v1/auth/login/', { username, password }),
+        this.http.post<ApiUser>('/api/v1/auth/login/', { username, password }),
       ),
+      map((user) => this.mapUser(user)),
       tap((user) => this.setRealUser(user)),
     );
   }
@@ -102,7 +105,8 @@ export class AuthService {
     if (this.isPreviewMode()) {
       return of(void 0);
     }
-    return this.http.get<AuthenticatedUser>('/api/v1/auth/me/').pipe(
+    return this.http.get<ApiUser>('/api/v1/auth/me/').pipe(
+      map((user) => this.mapUser(user)),
       tap((user) => this.setRealUser(user)),
       map(() => void 0),
       catchError(() => {
@@ -110,6 +114,10 @@ export class AuthService {
         return of(void 0);
       }),
     );
+  }
+
+  private mapUser(user: ApiUser): AuthenticatedUser {
+    return { id: user.id, displayName: user.display_name, role: user.role };
   }
 
   private savePreviewState(): void {

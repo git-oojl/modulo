@@ -20,7 +20,7 @@ export class ContactsPageComponent {
 
   newContact = this.emptyContactForm();
 
-  private readonly contactDirectory = inject(ContactDirectoryService);
+  readonly contactDirectory = inject(ContactDirectoryService);
 
   get contacts(): ContactRow[] {
     return this.contactDirectory.contacts;

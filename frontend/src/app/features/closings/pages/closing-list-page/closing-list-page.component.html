@@ -1,4 +1,6 @@
 <section class="page" aria-labelledby="closings-title">
+  @if (loading) { <p role="status">Cargando cierres…</p> }
+  @if (loadError) { <p role="alert">{{ loadError }} <button type="button" (click)="load()">Reintentar</button></p> }
   <header class="page__header"><div><h1 id="closings-title">Cierres y Comisiones</h1></div><button class="btn-primary" type="button" (click)="abrirModalNuevo()"><mat-icon>add</mat-icon>Registrar Cierre</button></header>
   <div class="filters-card"><div class="filters-grid">
     <div class="filter-group"><label for="search-input">Búsqueda</label><div class="search-input-wrapper"><mat-icon>search</mat-icon><input id="search-input" type="search" [(ngModel)]="busqueda" placeholder="Propiedad, contacto o asesor..." /></div></div>

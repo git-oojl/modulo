@@ -83,6 +83,8 @@
     </button>
   </div>
 
+  @if (loading) { <p role="status">Cargando propiedades…</p> }
+  @if (loadError) { <p role="alert">{{ loadError }} <button type="button" (click)="loadProperties()">Reintentar</button></p> }
   <!-- TABLA -->
   <div class="table-container">
     <table>
@@ -101,7 +103,8 @@
           <tr>
             <td>{{ prop.clave }}</td>
             <td>
-              <div class="prop-title">{{ prop.titulo }}</div>
+              @if (prop.imagen) { <img [src]="prop.imagen" [alt]="prop.titulo" loading="lazy" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px; float: left; margin-right: 12px" /> }
+              <div class="prop-title"><a [routerLink]="['/app/propiedades', prop.id]">{{ prop.titulo }}</a></div>
               <div class="prop-sub">{{ prop.direccion }}</div>
             </td>
             <td>{{ prop.tipo }}</td>
@@ -130,7 +133,7 @@
         } @empty {
           <tr>
             <td colspan="6" style="text-align: center; padding: 20px; color: #777">
-              No se encontraron propiedades con esos filtros.
+              {{ loading ? 'Cargando propiedades…' : loadError ? 'No se pudo cargar el inventario.' : 'No se encontraron propiedades con esos filtros.' }}
             </td>
           </tr>
         }

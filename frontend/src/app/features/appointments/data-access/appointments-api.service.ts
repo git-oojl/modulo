@@ -39,7 +39,7 @@ export class AppointmentsApiService extends ApiClientService {
   list(filters: Record<string, string | undefined> = {}): Observable<PaginatedResponse<AppointmentDto>> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) if (value?.trim()) params = params.set(key, value.trim());
-    return this.http.get<PaginatedResponse<AppointmentDto>>(`${this.resource}/`, { params });
+    return this.getAllPages<AppointmentDto>(`${this.resource}/`, params);
   }
   get(id: string): Observable<AppointmentDto> { return this.http.get<AppointmentDto>(`${this.resource}/${id}/`); }
   create(payload: AppointmentPayload): Observable<AppointmentDto> { return this.http.post<AppointmentDto>(`${this.resource}/`, payload); }

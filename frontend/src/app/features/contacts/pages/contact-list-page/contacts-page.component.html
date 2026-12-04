@@ -1,4 +1,6 @@
 <section class="contacts" aria-labelledby="contacts-title">
+  @if (contactDirectory.loading) { <p role="status">Cargando contactos…</p> }
+  @if (contactDirectory.error) { <p role="alert">{{ contactDirectory.error }} <button type="button" (click)="contactDirectory.reload()">Reintentar</button></p> }
   @if (showNewContactForm) {
     <div class="contacts__content new-contact">
       <h1 class="new-contact__title" id="contacts-title">Contacto nuevo</h1>

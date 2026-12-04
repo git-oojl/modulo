@@ -19,7 +19,7 @@ export class ClosingsApiService extends ApiClientService {
   list(filters: Record<string, string | undefined> = {}): Observable<PaginatedResponse<ClosingDto>> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) if (value?.trim()) params = params.set(key, value.trim());
-    return this.http.get<PaginatedResponse<ClosingDto>>(`${this.resource}/`, { params });
+    return this.getAllPages<ClosingDto>(`${this.resource}/`, params);
   }
   get(id: string): Observable<ClosingDto> { return this.http.get<ClosingDto>(`${this.resource}/${id}/`); }
   create(payload: ClosingPayload): Observable<ClosingDto> { return this.http.post<ClosingDto>(`${this.resource}/`, payload); }
