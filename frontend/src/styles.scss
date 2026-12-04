@@ -31,6 +31,10 @@ body {
 
 app-shell h1 {
   color: #302e33 !important;
+  font-size: 1.8rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  letter-spacing: normal !important;
 }
 
 app-shell :is(app-appointments-page .page, app-closing-list-page .page, app-agent-directory-page .directory-page, app-user-list-page .admin-page, app-access-request-list-page .requests-page, app-settings-page .settings-page) {
