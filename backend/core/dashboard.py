@@ -11,6 +11,8 @@ from appointments.models import Appointment
 from closings.models import Closing
 from contacts.models import ContactActivity, FollowUp
 from properties.models import Property
+from organizations.models import Organization
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .permissions import scoped_appointment_queryset, scoped_closing_queryset, scoped_contact_queryset, scoped_property_queryset
 
@@ -36,13 +38,19 @@ class DashboardView(APIView):
             contacts = contacts.filter(contact__advisor__public_id=advisor)
         elif not is_manager:
             contacts = contacts.filter(contact__advisor=request.user)
+        goal_closings = closings
         if property_status := request.query_params.get("property_status"):
             properties = properties.filter(status=property_status)
         if date_from := request.query_params.get("from"):
             closings = closings.filter(closed_on__gte=date_from)
         if date_to := request.query_params.get("to"):
             closings = closings.filter(closed_on__lte=date_to)
-        today = timezone.localdate(now)
+        organization = Organization.objects.first()
+        try:
+            local_zone = ZoneInfo(organization.timezone) if organization else timezone.get_current_timezone()
+        except (ZoneInfoNotFoundError, ValueError):
+            local_zone = timezone.get_current_timezone()
+        today = timezone.localdate(now, local_zone)
         first_day = today - timedelta(days=13)
         daily_counts = {
             item["day"]: item["count"]
@@ -67,6 +75,7 @@ class DashboardView(APIView):
             "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
             "monthly_sales": monthly_sales,
             "sales_count": closings.filter(status=Closing.Status.CURRENT, operation="venta").count(),
+            "sales_goal": {"target": organization.monthly_sales_target if organization else None, "count": goal_closings.filter(status=Closing.Status.CURRENT, operation="venta", closed_on__year=today.year, closed_on__month=today.month, closed_on__lte=today).count(), "scope": "equipo" if is_manager and not request.query_params.get("advisor") else "personal"},
             "recent_activity": [{"id": str(item.id), "contact": item.contact.name, "type": item.type, "content": item.content, "occurred_at": item.occurred_at} for item in contacts.order_by("-occurred_at")[:10]],
             "closings": {"count": closings.filter(status=Closing.Status.CURRENT).count(), "amount": closings.filter(status=Closing.Status.CURRENT).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")},
         })

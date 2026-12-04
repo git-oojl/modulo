@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from appointments.models import Appointment
+from organizations.models import Organization
 from closings.models import Closing
 from contacts.models import Contact, ContactActivity
 from properties.models import Property, PropertyMedia
@@ -91,6 +92,31 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_sales_goal_uses_month_and_advisor_scope(self):
+        Organization.objects.create(name="Team", timezone="UTC", monthly_sales_target=5)
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        other = User.objects.create_user(username="other", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        property = Property.objects.create(title="Property", type="casa", operation="venta", status="cerrada", price=1000, city="Tijuana", advisor=advisor)
+        Closing.objects.create(property=property, contact=contact, advisor=advisor, operation="venta", closed_on=timezone.localdate(), amount=1000)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        self.assertEqual(client.get("/api/v1/dashboard/").json()["sales_goal"], {"target": 5, "count": 1, "scope": "personal"})
+        client.force_authenticate(other)
+        self.assertEqual(client.get("/api/v1/dashboard/").json()["sales_goal"], {"target": 5, "count": 0, "scope": "personal"})
+
+    def test_only_admin_can_set_positive_sales_goal(self):
+        Organization.objects.create(name="Team")
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        admin = User.objects.create_user(username="admin", role=User.Role.ADMIN)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        self.assertEqual(client.patch("/api/v1/organization/", {"monthly_sales_target": 5}, format="json").status_code, 403)
+        client.force_authenticate(admin)
+        self.assertEqual(client.patch("/api/v1/organization/", {"monthly_sales_target": 0}, format="json").status_code, 400)
+        self.assertEqual(client.patch("/api/v1/organization/", {"monthly_sales_target": 5}, format="json").json()["monthly_sales_target"], 5)
+        self.assertIsNone(client.patch("/api/v1/organization/", {"monthly_sales_target": None}, format="json").json()["monthly_sales_target"])
+
     def test_monthly_sales_include_only_current_mxn_sales(self):
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
         contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)

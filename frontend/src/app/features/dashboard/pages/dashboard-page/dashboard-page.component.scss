@@ -230,6 +230,7 @@
 .dashboard-visuals { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 1.6rem; }
 .summary-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem; }
 .summary-metrics { display: flex; flex-wrap: wrap; gap: 2rem; }
+.goal-content { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .compact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; align-items: start; }
 .compact-grid .list-body { gap: .6rem; }
 .compact-grid .list-item { gap: .6rem; padding-bottom: .6rem; min-width: 0; }

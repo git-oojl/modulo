@@ -15,6 +15,7 @@ export class SettingsPageComponent {
   readonly organization = signal<OrganizationDto | null>(null);
   readonly sources = signal<LeadSourceDto[]>([]);
   readonly error = signal('');
+  readonly saved = signal(false);
   newSource = '';
   constructor() { this.load(); }
   load(): void {
@@ -24,6 +25,8 @@ export class SettingsPageComponent {
   save(): void {
     const organization = this.organization();
     if (!organization) return;
+    this.error.set('');
+    this.saved.set(false);
     const payload = {
       name: organization.name,
       legal_name: organization.legal_name,
@@ -31,8 +34,9 @@ export class SettingsPageComponent {
       default_language: organization.default_language,
       currency: organization.currency,
       public_catalogue_enabled: organization.public_catalogue_enabled,
+      monthly_sales_target: organization.monthly_sales_target,
     };
-    this.api.update(payload).subscribe({ next: (saved) => { this.organization.set(saved); this.featureFlags.setBackendCatalogueEnabled(saved.public_catalogue_enabled); }, error: () => this.error.set('No se pudo guardar la organización.') });
+    this.api.update(payload).subscribe({ next: (saved) => { this.organization.set(saved); this.featureFlags.setBackendCatalogueEnabled(saved.public_catalogue_enabled); this.saved.set(true); }, error: () => this.error.set('No se pudo guardar la organización.') });
   }
   addSource(): void { const name = this.newSource.trim(); if (!name) return; this.api.createSource({ name, active: true, sort_order: this.sources().length + 1 }).subscribe({ next: () => { this.newSource = ''; this.load(); }, error: () => this.error.set('No se pudo agregar la fuente.') }); }
   toggleSource(source: LeadSourceDto): void { this.api.updateSource(source.id, { active: !source.active }).subscribe({ next: () => this.load(), error: () => this.error.set('No se pudo actualizar la fuente.') }); }

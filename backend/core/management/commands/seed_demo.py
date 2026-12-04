@@ -33,6 +33,7 @@ class Command(BaseCommand):
                 default_language="es-MX",
                 currency="MXN",
                 public_catalogue_enabled=False,
+                monthly_sales_target=5,
             )
         if organization.name == "Modulo Bienes Raíces Baja California · DEMO":
             organization.name = "Modulo Bienes Raíces Baja California"

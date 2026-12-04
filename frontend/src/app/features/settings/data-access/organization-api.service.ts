@@ -3,8 +3,8 @@ import { Observable } from 'rxjs';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import { PaginatedResponse } from '../../../core/api/api.models';
 
-export interface OrganizationDto { id: string; name: string; legal_name: string; logo: string; timezone: string; default_language: string; currency: string; public_catalogue_enabled: boolean; }
-export type OrganizationUpdatePayload = Pick<OrganizationDto, 'name' | 'legal_name' | 'timezone' | 'default_language' | 'currency' | 'public_catalogue_enabled'>;
+export interface OrganizationDto { id: string; name: string; legal_name: string; logo: string; timezone: string; default_language: string; currency: string; public_catalogue_enabled: boolean; monthly_sales_target: number | null; }
+export type OrganizationUpdatePayload = Pick<OrganizationDto, 'name' | 'legal_name' | 'timezone' | 'default_language' | 'currency' | 'public_catalogue_enabled' | 'monthly_sales_target'>;
 export interface LeadSourceDto { id: string; name: string; active: boolean; sort_order: number; }
 
 @Injectable({ providedIn: 'root' })
