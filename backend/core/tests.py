@@ -25,11 +25,18 @@ class DemoSeedTests(TestCase):
 
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
+        admin = User.objects.get(username="admin.demo")
+        self.assertEqual(admin.display_name, "Admin")
+        admin.first_name = "María"
+        admin.last_name = "Pérez"
+        admin.save(update_fields=("first_name", "last_name"))
         photographed = Property.objects.get(title="Casa en Caborca, Chapultepec, Tijuana")
         photographed.price = 1234567
         photographed.save(update_fields=("price",))
         call_command("seed_demo", verbosity=0)
 
+        admin.refresh_from_db()
+        self.assertEqual(admin.display_name, "María Pérez")
         photographed.refresh_from_db()
         self.assertEqual(photographed.price, 1234567)
         self.assertEqual(Property.objects.count(), 46)

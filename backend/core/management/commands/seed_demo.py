@@ -59,7 +59,7 @@ class Command(BaseCommand):
 
     def seed_users(self):
         definitions = (
-            ("admin.demo", "Valentina", "Ortega", "administracion.demo@example.test", User.Role.ADMIN, "+52 664 555 0100", "ADM-0001"),
+            ("admin.demo", "Admin", "", "administracion.demo@example.test", User.Role.ADMIN, "+52 664 555 0100", "ADM-0001"),
             ("gerencia.demo", "Mariana", "Cortés", "gerencia.demo@example.test", User.Role.MANAGER, "+52 664 555 0101", "GER-0001"),
             ("camila.ramos", "Camila", "Ramos", "camila.ramos@example.test", User.Role.ADVISOR, "+52 664 555 0102", "BC-ASE-1042"),
             ("diego.mendoza", "Diego", "Mendoza", "diego.mendoza@example.test", User.Role.ADVISOR, "+52 664 555 0103", "BC-ASE-1187"),
@@ -68,8 +68,10 @@ class Command(BaseCommand):
         )
         users = {}
         for username, first_name, last_name, email, role, phone, license_number in definitions:
-            user, _ = User.objects.get_or_create(username=username)
-            user.first_name, user.last_name, user.email, user.role = first_name, last_name, email, role
+            user, created = User.objects.get_or_create(username=username)
+            if username != "admin.demo" or created or (user.first_name, user.last_name) == ("Valentina", "Ortega"):
+                user.first_name, user.last_name = first_name, last_name
+            user.email, user.role = email, role
             user.is_active = True
             user.is_staff = role in {User.Role.ADMIN, User.Role.MANAGER}
             user.is_superuser = role == User.Role.ADMIN
