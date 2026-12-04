@@ -1,5 +1,6 @@
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
@@ -39,11 +40,12 @@ class Command(BaseCommand):
         sources = self.seed_sources()
         users = self.seed_users()
         properties = self.seed_properties(users)
+        photographed_count = self.seed_photographed_properties(users)
         contacts = self.seed_contacts(users, sources)
         self.seed_relationships(contacts, properties, users, reference_day)
         self.seed_appointments(contacts, properties, users, sources, reference_day)
         self.seed_closings(contacts, properties, users, reference_day)
-        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties)} propiedades y {len(contacts)} contactos."))
+        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties) + photographed_count} propiedades y {len(contacts)} contactos."))
         self.stdout.write("Contraseña de todas las cuentas demo: DemoPassword123!")
         self.stdout.write("Accesos: admin.demo, gerencia.demo, camila.ramos, diego.mendoza, sofia.soto y mateo.ruiz.")
 
@@ -118,13 +120,40 @@ class Command(BaseCommand):
         return properties
 
     def ensure_cover(self, property, key):
-        if property.media.filter(is_cover=True).exists():
-            return
-        colors = {"casa": "#14532d", "depa": "#1d4ed8", "loft": "#0f766e", "terreno": "#a16207", "oficina": "#5b21b6", "local": "#9f1239"}
-        color = next((value for prefix, value in colors.items() if key.startswith(prefix)), "#334155")
-        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="{color}"/><text x="80" y="450" fill="white" font-family="Arial" font-size="58">Modulo</text></svg>'
-        media = PropertyMedia(property=property, alt_text=f"Imagen de {property.title}", sort_order=0, is_cover=True)
-        media.file.save(f"demo-{key}.svg", ContentFile(svg.encode("utf-8")), save=True)
+        # Retira únicamente registros de las antiguas portadas generadas por esta semilla.
+        for media in property.media.filter(is_cover=True):
+            name = Path(media.file.name).name
+            if name.startswith(f"demo-{key}") and name.endswith(".svg") and media.alt_text.startswith(("Imagen de demostración:", "Imagen de ")):
+                media.delete()
+
+    def seed_photographed_properties(self, users):
+        definitions = (
+            ("casa-chapultepec-fotos", "Casa en Caborca, Chapultepec", "casa", "venta", "6500000", "Chapultepec", "camila.ramos"),
+            ("casa-las-palmas-fotos", "Casa en Las Palmas", "casa", "venta", "4950000", "Las Palmas", "diego.mendoza"),
+            ("casa-agua-caliente-fotos", "Casa en Residencial Agua Caliente", "casa", "venta", "7900000", "Agua Caliente", "sofia.soto"),
+            ("depa-playas-fotos", "Departamento Costa by Frasa", "departamento", "renta", "24500", "Playas de Tijuana", "mateo.ruiz"),
+            ("depa-rio-fotos", "Departamento en Zona Río", "departamento", "venta", "3400000", "Zona Río", "camila.ramos"),
+            ("depa-colinas-fotos", "Departamento en Bonaterra", "departamento", "venta", "2800000", "Colinas de California", "diego.mendoza"),
+        )
+        root = Path(__file__).resolve().parents[2] / "seed_photos"
+        for key, title, kind, operation, price, neighborhood, advisor in definitions:
+            property, _ = Property.objects.update_or_create(title=title, advisor=users[advisor], defaults={
+                "description": "Conoce los espacios de esta propiedad y agenda una visita.", "type": kind,
+                "operation": operation, "status": Property.Status.ACTIVE, "price": Decimal(price),
+                "currency": "MXN", "country": "México", "state": "Baja California", "city": "Tijuana",
+                "neighborhood": neighborhood, "public_location": f"{neighborhood}, Tijuana", "is_public": True,
+            })
+            photos = sorted((root / key).glob("*.webp"))
+            if not photos:
+                raise RuntimeError(f"Faltan fotografías de semilla para {key} en {root}.")
+            for index, photo in enumerate(photos):
+                filename = f"seed-{key}-{photo.stem}.webp"
+                if property.media.filter(file__endswith=filename).exists():
+                    continue
+                media = PropertyMedia(property=property, alt_text=f"{title} - foto {index + 1}", sort_order=index,
+                                      is_cover=index == 0 and not property.media.filter(is_cover=True).exists())
+                media.file.save(filename, ContentFile(photo.read_bytes()), save=True)
+        return len(definitions)
 
     def seed_contacts(self, users, sources):
         definitions = (
