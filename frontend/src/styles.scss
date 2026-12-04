@@ -45,6 +45,7 @@ app-shell :is(app-appointments-page .page, app-closing-list-page .page, app-agen
 }
 
 app-shell app-agent-directory-page .directory-page__header { align-items: flex-start !important; }
+app-shell :is(app-user-list-page, app-agent-directory-page, app-access-request-list-page) .table-scroll { max-height: 480px; overflow: auto; }
 
 app-shell :is(app-properties-page .page-header .btn-primary, app-appointments-page .page__header .btn-primary, app-closing-list-page .page__header .btn-primary, app-user-list-page .admin-page__actions .button:not(.button--secondary)) {
   min-width: 10rem;

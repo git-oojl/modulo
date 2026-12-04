@@ -25,5 +25,7 @@ export class ClosingsApiService extends ApiClientService {
   create(payload: ClosingPayload): Observable<ClosingDto> { return this.http.post<ClosingDto>(`${this.resource}/`, payload); }
   update(id: string, payload: Partial<ClosingPayload>): Observable<ClosingDto> { return this.http.patch<ClosingDto>(`${this.resource}/${id}/`, payload); }
   void(id: string): Observable<ClosingDto> { return this.http.post<ClosingDto>(`${this.resource}/${id}/void/`, {}); }
+  trash(id: string): Observable<void> { return this.http.delete<void>(`${this.resource}/${id}/`); }
+  restore(id: string): Observable<ClosingDto> { return this.http.post<ClosingDto>(`${this.resource}/${id}/restore/`, {}); }
   updateCommission(id: string, payload: { percentage?: string | null; status?: CommissionDto['status'] }): Observable<CommissionDto> { return this.http.patch<CommissionDto>(`${this.resource}/${id}/commission/`, payload); }
 }

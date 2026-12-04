@@ -28,12 +28,14 @@ export class ClosingListPageComponent {
 
   busqueda = '';
   selectedOperation = 'todas'; selectedStatus = 'todos'; selectedCommissionStatus = 'todos';
+  showTrash = false;
+  currentPage = 1;
   cierres: ReturnType<ClosingListPageComponent['toRow']>[] = [];
   loading = false; loadError = '';
   constructor() { this.load(); }
   load(): void {
     this.loading = true; this.loadError = '';
-    this.api.list().subscribe({ next: ({ results }) => { this.cierres = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; this.changeDetector.markForCheck(); } });
+    this.api.list(this.showTrash ? { trash: '1' } : {}).subscribe({ next: ({ results }) => { this.cierres = results.map((item) => this.toRow(item)); this.changeDetector.markForCheck(); }, complete: () => { this.loading = false; this.changeDetector.markForCheck(); }, error: () => { this.loading = false; this.loadError = 'No se pudieron cargar los cierres.'; this.changeDetector.markForCheck(); } });
   }
 
   limpiarFiltros() {
@@ -62,6 +64,11 @@ export class ClosingListPageComponent {
     if (!confirm('¿Anular este cierre? La propiedad no se reactivará automáticamente.')) return;
     this.api.void(id).subscribe({ next: () => this.load(), error: () => { this.loadError = 'No se pudo anular el cierre.'; this.changeDetector.markForCheck(); } });
   }
+  toggleTrash(): void { this.showTrash = !this.showTrash; this.currentPage = 1; this.limpiarFiltros(); this.cierres = []; this.load(); }
+  trashClosing(id: string): void { if (confirm('¿Enviar este cierre anulado a la papelera?')) this.api.trash(id).subscribe({ next: () => this.load(), error: () => { this.loadError = 'No se pudo enviar a la papelera.'; this.changeDetector.markForCheck(); } }); }
+  restoreClosing(id: string): void { this.api.restore(id).subscribe({ next: () => this.load(), error: () => { this.loadError = 'No se pudo restaurar el cierre.'; this.changeDetector.markForCheck(); } }); }
+  get totalPages(): number { return Math.max(1, Math.ceil(this.filteredCierres.length / 5)); }
+  get pagedCierres() { const page = Math.min(this.currentPage, this.totalPages); return this.filteredCierres.slice((page - 1) * 5, page * 5); }
 
   get filteredCierres() {
     const query = this.busqueda.trim().toLowerCase();

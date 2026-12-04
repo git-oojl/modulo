@@ -19,6 +19,7 @@ export class AppointmentsPageComponent {
   private readonly router = inject(Router);
   busqueda = '';
   selectedStatus = 'todos'; selectedPurpose = 'todos'; selectedAgent = 'todos';
+  currentPage = 1;
   citas: ReturnType<AppointmentsPageComponent['toRow']>[] = [];
   loading = false; loadError = '';
   constructor() { this.load(); }
@@ -29,6 +30,7 @@ export class AppointmentsPageComponent {
 
   limpiarFiltros() {
     this.busqueda = '';
+    this.currentPage = 1;
     this.selectedStatus = 'todos'; this.selectedPurpose = 'todos'; this.selectedAgent = 'todos';
   }
 
@@ -58,6 +60,8 @@ export class AppointmentsPageComponent {
     const query = this.busqueda.trim().toLowerCase();
     return this.citas.filter((item) => (!query || [item.contacto, item.propiedad, item.agente].join(' ').toLowerCase().includes(query)) && (this.selectedStatus === 'todos' || item.status === this.selectedStatus) && (this.selectedPurpose === 'todos' || item.proposito === this.selectedPurpose) && (this.selectedAgent === 'todos' || item.advisorId === this.selectedAgent));
   }
+  get totalPages(): number { return Math.max(1, Math.ceil(this.filteredCitas.length / 5)); }
+  get pagedCitas() { const page = Math.min(this.currentPage, this.totalPages); return this.filteredCitas.slice((page - 1) * 5, page * 5); }
 
   eliminarCita(id: string) {
     if (!confirm('¿Cancelar esta cita?')) return;

@@ -24,8 +24,8 @@ class ClosingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Closing
-        fields = ("id", "property", "property_detail", "contact", "contact_detail", "advisor", "advisor_id", "operation", "closed_on", "amount", "currency", "status", "notes", "voided_at", "commission", "created_at", "updated_at")
-        read_only_fields = ("id", "property_detail", "contact_detail", "advisor", "status", "voided_at", "created_at", "updated_at")
+        fields = ("id", "property", "property_detail", "contact", "contact_detail", "advisor", "advisor_id", "operation", "closed_on", "amount", "currency", "status", "notes", "voided_at", "trashed_at", "commission", "created_at", "updated_at")
+        read_only_fields = ("id", "property_detail", "contact_detail", "advisor", "status", "voided_at", "trashed_at", "created_at", "updated_at")
 
     def validate(self, attrs):
         property = attrs.get("property", getattr(self.instance, "property", None))
