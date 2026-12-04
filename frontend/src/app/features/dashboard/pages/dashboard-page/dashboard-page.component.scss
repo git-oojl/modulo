@@ -226,10 +226,6 @@
     font-weight: normal;
   }
 }
-.inventory-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.chart-note { color: var(--text-muted); font-size: 0.78rem; margin: 0.3rem 0; }
-.inventory-ring { width: 92px; height: 92px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; }
-.inventory-ring span { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: white; font-weight: 600; }
 .gauge-container {
   margin-top: 1rem;
   .gauge-track {

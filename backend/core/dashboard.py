@@ -2,7 +2,6 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import Count, Q, Sum
-from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -43,19 +42,10 @@ class DashboardView(APIView):
             closings = closings.filter(closed_on__gte=date_from)
         if date_to := request.query_params.get("to"):
             closings = closings.filter(closed_on__lte=date_to)
-        today = timezone.localdate(now)
-        first_day = today - timedelta(days=13)
-        daily_counts = {
-            item["day"]: item["count"]
-            for item in appointments.filter(starts_at__date__gte=first_day, starts_at__date__lte=today)
-            .annotate(day=TruncDate("starts_at"))
-            .values("day").annotate(count=Count("id"))
-        }
         return Response({
             "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, starts_at__lte=end).order_by("starts_at")[:10]],
             "pending_follow_ups": [{"id": str(item.id), "due_at": item.due_at, "contact": item.contact.name, "assigned_to": item.assigned_to.display_name, "note": item.note} for item in follow_ups.filter(status=FollowUp.Status.PENDING).order_by("due_at")[:10]],
             "properties_by_status": list(properties.values("status").annotate(count=Count("id")).order_by("status")),
-            "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
             "recent_activity": [{"id": str(item.id), "contact": item.contact.name, "type": item.type, "content": item.content, "occurred_at": item.occurred_at} for item in contacts.order_by("-occurred_at")[:10]],
             "closings": {"count": closings.filter(status=Closing.Status.CURRENT).count(), "amount": closings.filter(status=Closing.Status.CURRENT).aggregate(value=Sum("amount"))["value"] or Decimal("0.00")},
         })
