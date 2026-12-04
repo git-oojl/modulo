@@ -34,7 +34,6 @@ export class SettingsPageComponent {
       timezone: organization.timezone,
       default_language: organization.default_language,
       currency: organization.currency,
-      public_catalogue_enabled: organization.public_catalogue_enabled,
       monthly_sales_target: organization.monthly_sales_target,
     };
     this.api.update(payload).subscribe({ next: (saved) => { this.organization.set(saved); this.featureFlags.setBackendCatalogueEnabled(saved.public_catalogue_enabled); this.saved.set(true); }, error: () => this.error.set('No se pudo guardar la organización.') });

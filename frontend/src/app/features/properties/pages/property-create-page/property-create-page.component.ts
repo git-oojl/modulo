@@ -34,7 +34,7 @@ export class PropertyCreatePageComponent {
     this.error.set('');
     this.api.create({ ...this.form, advisor_id: this.form.advisor_id || undefined }).subscribe({
       next: (property) => void this.router.navigate(['/app/propiedades', property.id]),
-      error: () => this.error.set('No se pudo guardar la propiedad. Revisa los datos y la visibilidad pública.'),
+      error: () => this.error.set('No se pudo guardar la propiedad. Revisa los datos.'),
     });
   }
 }

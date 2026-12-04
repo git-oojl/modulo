@@ -18,5 +18,5 @@ export class PropertyEditPageComponent {
   readonly id = this.route.snapshot.paramMap.get('id') ?? '';
   form: any = null;
   constructor() { if (this.id) this.api.get(this.id).subscribe({ next: (property) => { this.form = { ...property, price: String(Number(property.price)) }; this.changeDetector.markForCheck(); }, error: () => this.error.set('No se pudo cargar la propiedad.') }); }
-  save(): void { if (this.form) this.api.update(this.id, this.form).subscribe({ next: () => void this.router.navigate(['/app/propiedades', this.id]), error: () => this.error.set('No se pudo guardar los cambios.') }); }
+  save(): void { if (this.form) this.api.update(this.id, { ...this.form, is_public: this.form.status === 'activa' && this.form.is_public }).subscribe({ next: () => void this.router.navigate(['/app/propiedades', this.id]), error: () => this.error.set('No se pudo guardar los cambios.') }); }
 }
