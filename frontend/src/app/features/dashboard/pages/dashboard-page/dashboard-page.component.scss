@@ -430,6 +430,9 @@
     }
   }
 }
+.bar-chart .bars .bar-group { flex: 1; align-items: center; gap: 0; }
+.bar-chart .bars .bar-group .bar-pair { width: 100%; flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.bar-chart .bars .bar-group .bar.light { height: auto; }
 .legend {
   display: flex;
   gap: 1rem;
@@ -456,6 +459,11 @@
 .operations-card {
   margin-top: 0;
 }
+.inventory-bars { display: grid; gap: .8rem; }
+.inventory-bar-row { display: grid; grid-template-columns: 110px 1fr 36px; gap: .8rem; align-items: center; color: #706b72; font-size: .8rem; }
+.inventory-bar-row strong { color: #302e33; text-align: right; }
+.inventory-bar-track { height: 10px; border-radius: 8px; background: #eee; overflow: hidden; }
+.inventory-bar-track div { height: 100%; background: #a92f94; border-radius: inherit; }
 .operations-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));

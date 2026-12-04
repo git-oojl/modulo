@@ -91,6 +91,19 @@ class DemoSeedTests(TestCase):
 
 
 class DashboardScopeTests(TestCase):
+    def test_dashboard_separates_upcoming_and_overdue(self):
+        advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
+        contact = Contact.objects.create(name="Contact", phone="5550000000", advisor=advisor)
+        now = timezone.now()
+        upcoming = Appointment.objects.create(contact=contact, advisor=advisor, starts_at=now + timedelta(days=30))
+        overdue = Appointment.objects.create(contact=contact, advisor=advisor, starts_at=now - timedelta(days=1))
+        Appointment.objects.create(contact=contact, advisor=advisor, starts_at=now + timedelta(days=1), status=Appointment.Status.CANCELLED)
+        client = APIClient()
+        client.force_authenticate(advisor)
+        data = client.get("/api/v1/dashboard/").json()
+        self.assertEqual([item["id"] for item in data["upcoming_appointments"]], [str(upcoming.id)])
+        self.assertEqual([item["id"] for item in data["overdue_appointments"]], [str(overdue.id)])
+
     def test_appointment_chart_is_scoped_and_fills_empty_days(self):
         advisor = User.objects.create_user(username="advisor", role=User.Role.ADVISOR)
         other = User.objects.create_user(username="other", role=User.Role.ADVISOR)

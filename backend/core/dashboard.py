@@ -20,7 +20,6 @@ class DashboardView(APIView):
 
     def get(self, request):
         now = timezone.now()
-        end = now + timedelta(days=min(max(int(request.query_params.get("days", 14)), 1), 90))
         appointments = scoped_appointment_queryset(Appointment.objects.select_related("contact", "property", "advisor"), request.user)
         contacts = ContactActivity.objects.select_related("contact", "created_by")
         follow_ups = FollowUp.objects.select_related("contact", "assigned_to")
@@ -52,7 +51,8 @@ class DashboardView(APIView):
             .values("day").annotate(count=Count("id"))
         }
         return Response({
-            "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, starts_at__lte=end).order_by("starts_at")[:10]],
+            "upcoming_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__gte=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("starts_at")[:10]],
+            "overdue_appointments": [{"id": str(item.id), "starts_at": item.starts_at, "contact": item.contact.name, "property": item.property.title if item.property else None, "status": item.status} for item in appointments.filter(starts_at__lt=now, status__in=(Appointment.Status.SCHEDULED, Appointment.Status.CONFIRMED)).order_by("-starts_at")[:10]],
             "pending_follow_ups": [{"id": str(item.id), "due_at": item.due_at, "contact": item.contact.name, "assigned_to": item.assigned_to.display_name, "note": item.note} for item in follow_ups.filter(status=FollowUp.Status.PENDING).order_by("due_at")[:10]],
             "properties_by_status": list(properties.values("status").annotate(count=Count("id")).order_by("status")),
             "appointment_trends": [{"date": (today - timedelta(days=offset)).isoformat(), "count": daily_counts.get(today - timedelta(days=offset), 0), "previous_count": daily_counts.get(today - timedelta(days=offset + 7), 0)} for offset in range(6, -1, -1)],
