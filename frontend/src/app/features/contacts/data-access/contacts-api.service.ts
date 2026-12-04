@@ -15,6 +15,7 @@ export interface ContactActivityDto {
 
 export interface PropertyInterestDto {
   id: string;
+  property: { id: string; title: string } | null;
   property_id?: string;
   note: string;
   created_at: string;
