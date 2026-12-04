@@ -6,10 +6,11 @@ import { ContactsApiService, ContactDto, ContactPayload } from '../../data-acces
 import { OrganizationApiService, LeadSourceDto } from '../../../settings/data-access/organization-api.service';
 import { UserReference } from '../../../../core/api/api.models';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 
 @Component({
   selector: 'app-contact-edit-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DisplayLabelPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contact-edit-page.component.html',
   styleUrl: './contact-edit-page.component.scss',

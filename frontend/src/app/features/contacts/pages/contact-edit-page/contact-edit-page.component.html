@@ -29,7 +29,7 @@
               <select name="source" [(ngModel)]="form.source">
                 <option [ngValue]="null">Sin fuente</option>
                 @for (source of sources(); track source.id) {
-                  <option [value]="source.id">{{ source.name }}</option>
+                  <option [value]="source.id">{{ source.name | displayLabel }}</option>
                 }
               </select>
             </label>

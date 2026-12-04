@@ -9,6 +9,6 @@
   }
   <section class="panel" aria-labelledby="sources-title"><div class="panel__heading"><h2 id="sources-title">Fuentes de captación</h2></div>
     <form class="source-form" (ngSubmit)="addSource()"><input name="newSource" [(ngModel)]="newSource" placeholder="Nueva fuente" /><button class="button" type="submit">Agregar fuente</button></form>
-    <ul class="source-list">@for (source of sources(); track source.id) { <li><span class="source-list__mark" [class.source-list__mark--inactive]="!source.active"></span><div><strong>{{ source.name }}</strong><small>{{ source.active ? 'Activa y disponible' : 'Inactiva' }}</small></div><button class="text-button" type="button" (click)="toggleSource(source)">{{ source.active ? 'Desactivar' : 'Activar' }}</button></li> } @empty { <li class="empty">No hay fuentes configuradas.</li> }</ul>
+    <ul class="source-list">@for (source of sources(); track source.id) { <li><span class="source-list__mark" [class.source-list__mark--inactive]="!source.active"></span><div><strong>{{ source.name | displayLabel }}</strong><small>{{ source.active ? 'Activa y disponible' : 'Inactiva' }}</small></div><button class="text-button" type="button" (click)="toggleSource(source)">{{ source.active ? 'Desactivar' : 'Activar' }}</button></li> } @empty { <li class="empty">No hay fuentes configuradas.</li> }</ul>
   </section>
 </main>

@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { LeadSourceDto, OrganizationApiService, OrganizationDto } from '../../data-access/organization-api.service';
 import { FeatureFlagsService } from '../../../../core/config/feature-flags.service';
+import { DisplayLabelPipe } from '../../../../shared/formatting/display-label.pipe';
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule],
+  imports: [FormsModule, DisplayLabelPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
