@@ -14,7 +14,7 @@ export interface Propiedad {
   tipo: string;
   precio: string;
   agente: string;
-  estado: string; // Publicadas, En proceso, etc.
+  estado: string;
   imagen?: string;
 }
 
@@ -53,7 +53,7 @@ export class PropertiesPageComponent {
   filtroOperacion = '';
   filtroTipo = '';
   filtroAgente = '';
-  filtroEstado = 'Publicadas'; // Pestaña activa por defecto
+  filtroEstado = 'Activas';
 
   // --- VARIABLES DE PAGINACIÓN ---
   paginaActual = 1;
@@ -67,10 +67,10 @@ export class PropertiesPageComponent {
   // --- GETTERS PARA PESTAÑAS (Tabs) ---
   get estadosTabs() {
     return [
-      { nombre: 'Publicadas', cantidad: this.contarPorEstado('Publicadas') },
-      { nombre: 'En proceso', cantidad: this.contarPorEstado('En proceso') },
+      { nombre: 'Activas', cantidad: this.contarPorEstado('Activas') },
+      { nombre: 'Borradores', cantidad: this.contarPorEstado('Borradores') },
       { nombre: 'Reservadas', cantidad: this.contarPorEstado('Reservadas') },
-      { nombre: 'Vendidas', cantidad: this.contarPorEstado('Vendidas') },
+      { nombre: 'Cerradas', cantidad: this.contarPorEstado('Cerradas') },
       { nombre: 'Archivadas', cantidad: this.contarPorEstado('Archivadas') },
     ];
   }
@@ -232,7 +232,7 @@ export class PropertiesPageComponent {
       tipo: '',
       precio: '',
       agente: '',
-      estado: 'Publicadas',
+      estado: 'Activas',
     };
   }
 
@@ -253,16 +253,16 @@ export class PropertiesPageComponent {
   }
 
   private toApiStatus(value: string): 'borrador' | 'activa' | 'reservada' | 'cerrada' | 'archivada' {
-    const labels: Record<string, 'borrador' | 'activa' | 'reservada' | 'cerrada' | 'archivada'> = { Publicadas: 'activa', 'En proceso': 'borrador', Vendidas: 'cerrada', Archivadas: 'archivada', Reservadas: 'reservada' };
+    const labels: Record<string, 'borrador' | 'activa' | 'reservada' | 'cerrada' | 'archivada'> = { Activas: 'activa', Borradores: 'borrador', Cerradas: 'cerrada', Archivadas: 'archivada', Reservadas: 'reservada' };
     return labels[value] ?? (['borrador', 'activa', 'reservada', 'cerrada', 'archivada'].includes(value) ? value as 'borrador' | 'activa' | 'reservada' | 'cerrada' | 'archivada' : 'borrador');
   }
 
   private toDisplayStatus(value: PropertyDto['status']): string {
     const labels: Record<PropertyDto['status'], string> = {
-      activa: 'Publicadas',
-      borrador: 'En proceso',
+      activa: 'Activas',
+      borrador: 'Borradores',
       reservada: 'Reservadas',
-      cerrada: 'Vendidas',
+      cerrada: 'Cerradas',
       archivada: 'Archivadas',
     };
     return labels[value];
