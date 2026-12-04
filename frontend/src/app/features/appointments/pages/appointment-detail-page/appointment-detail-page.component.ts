@@ -22,6 +22,11 @@ export class AppointmentDetailPageComponent {
   dateLabel(value: string): string { return new Date(value).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
   timeLabel(value: string): string { return new Date(value).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }); }
   sameDay(first: string, second: string): boolean { return new Date(first).toDateString() === new Date(second).toDateString(); }
+  timeRange(start: string, end: string | null): string {
+    if (!end) return this.timeLabel(start);
+    const endLabel = this.sameDay(start, end) ? this.timeLabel(end) : `${this.dateLabel(end)} · ${this.timeLabel(end)}`;
+    return `${this.timeLabel(start)} – ${endLabel}`;
+  }
   readonly editingResult = signal(false);
   readonly correctedResult = signal('');
   get coverImage() {
