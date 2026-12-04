@@ -51,3 +51,12 @@ class PublicCatalogueTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.property.refresh_from_db()
         self.assertEqual(self.property.status, Property.Status.ACTIVE)
+
+    def test_agent_cannot_reassign_property(self):
+        other = User.objects.create_user(username="otro", role=User.Role.ADVISOR)
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        response = client.patch(f"/api/v1/properties/{self.property.id}/", {"advisor_id": str(other.public_id)}, format="json")
+        self.assertEqual(response.status_code, 403)
+        self.property.refresh_from_db()
+        self.assertEqual(self.property.advisor, self.advisor)

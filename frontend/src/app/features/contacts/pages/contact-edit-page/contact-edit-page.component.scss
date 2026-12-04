@@ -3,6 +3,10 @@
   min-height: 100%;
 }
 
+.interest-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.interest-remove { border: 0; background: transparent; color: #71425f; cursor: pointer; font: inherit; }
+.interest-add { margin-top: 1rem; }
+
 .contact-edit {
   min-height: 100%;
   color: #1a1a1a;

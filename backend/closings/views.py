@@ -41,15 +41,20 @@ class ClosingViewSet(viewsets.ModelViewSet):
         return queryset
 
     def get_permissions(self):
-        if self.action in {"create", "update", "partial_update", "destroy", "void", "commission", "restore"}:
+        if self.action in {"update", "partial_update", "destroy", "void", "commission", "restore"}:
             return [IsManager()]
         return super().get_permissions()
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        if not is_manager(request.user):
+            if data["property"].advisor_id != request.user.id or data["contact"].advisor_id != request.user.id:
+                raise PermissionDenied("Solo puedes cerrar propiedades y contactos asignados a ti.")
+            data["advisor"] = request.user
         try:
-            closing = register_closing(data={**serializer.validated_data, "advisor": serializer.validated_data.get("advisor", request.user)}, actor=request.user)
+            closing = register_closing(data={**data, "advisor": data.get("advisor", request.user)}, actor=request.user)
         except ValueError as error:
             return Response({"detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(self.get_serializer(closing).data, status=status.HTTP_201_CREATED)

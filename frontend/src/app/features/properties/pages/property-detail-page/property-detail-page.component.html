@@ -21,7 +21,7 @@
       </div>
       <aside class="detail-sidebar">
         <section class="card price-card"><p class="eyebrow">Precio de {{ item.operation }}</p><p class="price">{{ formatMoney(item.price, item.currency) }}</p><p class="muted">{{ item.operation === 'renta' ? 'Renta' : 'Venta' }}</p></section>
-        <section class="card"><p class="eyebrow">Responsable</p><div class="advisor"><span class="avatar">{{ (item.advisor?.display_name || 'S').charAt(0) }}</span><div><strong>{{ item.advisor?.display_name || 'Sin asignar' }}</strong><p class="muted">Asesor de la propiedad</p></div></div></section>
+        <section class="card"><p class="eyebrow">Responsable</p><div class="advisor"><span class="avatar">{{ (item.advisor?.display_name || 'S').charAt(0) }}</span><div><strong>{{ item.advisor?.display_name || 'Sin asignar' }}</strong><p class="muted">Agente de la propiedad</p></div></div></section>
         <section class="card"><p class="eyebrow">Ubicación</p><h2 class="sidebar-title">{{ item.neighborhood || item.city }}</h2><p class="muted">{{ item.city }}{{ item.state ? ', ' + item.state : '' }}</p>@if (item.address) { <p class="address">{{ item.address }}</p> }</section>
       </aside>
     </div>

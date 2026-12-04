@@ -5,7 +5,7 @@ const LABELS: Record<string, string> = {
   cliente_cerrado: 'Cliente cerrado', reportada_pagada: 'Reportada / pagada',
   contacto_personal: 'Contacto personal', sitio_web: 'Sitio web', recomendacion: 'Recomendación',
   redes_sociales: 'Redes sociales', llamada: 'Llamada', reunion: 'Reunión',
-  administrador: 'Administrador', gerencia: 'Gerencia', asesor: 'Asesor',
+  administrador: 'Administrador', gerencia: 'Gerencia', asesor: 'Agente',
   comercial: 'Local comercial', otro: 'Otro',
 };
 

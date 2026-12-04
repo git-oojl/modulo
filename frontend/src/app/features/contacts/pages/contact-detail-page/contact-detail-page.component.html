@@ -11,7 +11,7 @@
       </div>
       <aside class="stack">
         <section class="card"><h2 class="label">Contacto</h2><p class="value">{{ item.phone }}</p><p class="detail-text">{{ item.email || 'Sin correo' }}</p></section>
-        <section class="card"><h2 class="label">Asesor</h2><p class="value">{{ item.advisor?.display_name || 'Sin asignar' }}</p></section>
+        <section class="card"><h2 class="label">Agente</h2><p class="value">{{ item.advisor?.display_name || 'Sin asignar' }}</p></section>
         <section class="card"><h2 class="label">Fuente</h2><p class="value">{{ item.source_name ? (item.source_name | displayLabel) : 'Sin fuente' }}</p></section>
         <section class="card"><h2 class="label">Intereses</h2><ul class="item-list">@for (interest of item.interests; track interest.id) { <li>@if (interest.property) { <a class="value" [routerLink]="['/app/propiedades', interest.property.id]">{{ interest.property.title }}</a> } @else { <strong>Propiedad vinculada</strong> } @if (interest.note) { <p class="note">{{ interest.note }}</p> }</li> } @empty { <li class="muted">Sin intereses registrados.</li> }</ul></section>
       </aside>

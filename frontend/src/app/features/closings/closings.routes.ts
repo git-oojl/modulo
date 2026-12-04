@@ -12,7 +12,7 @@ export const closingsRoutes: Routes = [
     component: ClosingCreatePageComponent,
     canActivate: [roleGuard],
     runGuardsAndResolvers: 'always',
-    data: { roles: ['gerencia', 'administrador'] },
+    data: { roles: ['asesor', 'gerencia', 'administrador'] },
   },
   { path: 'cierres/:id', component: ClosingDetailPageComponent },
   {

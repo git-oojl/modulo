@@ -92,6 +92,9 @@ export class ContactsApiService extends ApiClientService {
   addInterest(id: string, propertyId: string, note = ''): Observable<PropertyInterestDto> {
     return this.http.post<PropertyInterestDto>(`${this.resource}/${id}/interests/`, { property_id: propertyId, note });
   }
+  removeInterest(id: string, interestId: string): Observable<void> {
+    return this.http.delete<void>(`${this.resource}/${id}/interests/${interestId}/`);
+  }
 
   addFollowUp(id: string, payload: { due_at: string; note?: string; assigned_to_id?: string }): Observable<FollowUpDto> {
     return this.http.post<FollowUpDto>(`${this.resource}/${id}/follow-ups/`, payload);

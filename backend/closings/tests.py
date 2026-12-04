@@ -19,6 +19,27 @@ class ClosingServiceTests(TestCase):
         self.contact = Contact.objects.create(name="Andrea", phone="5550000000", advisor=self.advisor)
         self.property = Property.objects.create(title="Casa", type=Property.Type.HOUSE, operation=Property.Operation.SALE, status=Property.Status.ACTIVE, price=Decimal("100.00"), city="Tijuana", advisor=self.advisor, is_public=True)
 
+    def test_agent_can_close_own_property_for_own_contact(self):
+        other = User.objects.create_user(username="otro", role=User.Role.ADVISOR)
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        payload = {"property": str(self.property.id), "contact": str(self.contact.id), "advisor_id": str(other.public_id), "operation": "venta", "closed_on": date.today().isoformat(), "amount": "100.00", "currency": "MXN"}
+        response = client.post("/api/v1/closings/", payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(Closing.objects.get(id=response.data["id"]).advisor, self.advisor)
+
+    def test_agent_cannot_close_another_agents_property_or_contact(self):
+        other = User.objects.create_user(username="otro", role=User.Role.ADVISOR)
+        other_contact = Contact.objects.create(name="Otro", phone="5550000001", advisor=other)
+        other_property = Property.objects.create(title="Otra", type=Property.Type.HOUSE, operation=Property.Operation.SALE, status=Property.Status.ACTIVE, price=100, city="Tijuana", advisor=other)
+        client = APIClient()
+        client.force_authenticate(self.advisor)
+        payload = {"property": str(self.property.id), "contact": str(other_contact.id), "operation": "venta", "closed_on": date.today().isoformat(), "amount": "100.00"}
+        self.assertEqual(client.post("/api/v1/closings/", payload, format="json").status_code, 403)
+        payload.update(property=str(other_property.id), contact=str(self.contact.id))
+        self.assertEqual(client.post("/api/v1/closings/", payload, format="json").status_code, 403)
+        self.assertFalse(Closing.objects.exists())
+
     def test_closing_withdraws_property(self):
         closing = register_closing(data={"property": self.property, "contact": self.contact, "advisor": self.advisor, "operation": "venta", "closed_on": date.today(), "amount": Decimal("100.00"), "currency": "MXN", "commission": {"percentage": Decimal("5.00")}}, actor=self.manager)
 

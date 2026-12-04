@@ -1,1 +1,4 @@
 @use '../../../../shared/styles/record-detail';
+
+.card a { color: inherit; font-weight: 600; text-decoration: none; }
+.card a:hover { text-decoration: underline; }

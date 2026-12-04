@@ -6,19 +6,21 @@ import { ContactsApiService, ContactDto } from '../../../contacts/data-access/co
 import { PropertiesApiService, PropertyDto } from '../../../properties/data-access/properties-api.service';
 import { AgentsApiService } from '../../../agents/data-access/agents-api.service';
 import { UserReference } from '../../../../core/api/api.models';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({ selector: 'app-closing-create-page', imports: [FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './closing-create-page.component.html', styleUrl: './closing-create-page.component.scss' })
 export class ClosingCreatePageComponent {
   private readonly api = inject(ClosingsApiService); private readonly router = inject(Router);
   private readonly contactsApi = inject(ContactsApiService); private readonly propertiesApi = inject(PropertiesApiService);
   private readonly agentsApi = inject(AgentsApiService);
+  readonly auth = inject(AuthService);
   readonly error = signal(''); readonly contacts = signal<ContactDto[]>([]); readonly properties = signal<PropertyDto[]>([]);
   readonly agents = signal<UserReference[]>([]); readonly saving = signal(false);
   form = { property: '', contact: '', advisor_id: '', operation: 'venta' as 'venta' | 'renta', closed_on: '', amount: '', currency: 'MXN', percentage: '', notes: '' };
   constructor() {
     this.contactsApi.list().subscribe({ next: ({ results }) => this.contacts.set(results), error: () => this.error.set('No se pudieron cargar los contactos.') });
-    this.propertiesApi.list().subscribe({ next: ({ results }) => this.properties.set(results.filter((property) => property.status !== 'archivada' && property.status !== 'cerrada')), error: () => this.error.set('No se pudieron cargar las propiedades.') });
-    this.agentsApi.list().subscribe({ next: ({ results }) => this.agents.set(results), error: () => this.error.set('No se pudieron cargar los asesores.') });
+    this.propertiesApi.list().subscribe({ next: ({ results }) => this.properties.set(results.filter((property) => property.status !== 'archivada' && property.status !== 'cerrada' && (this.auth.hasAnyRole(['gerencia', 'administrador']) || property.advisor?.id === this.auth.user()?.id))), error: () => this.error.set('No se pudieron cargar las propiedades.') });
+    if (this.auth.hasAnyRole(['gerencia', 'administrador'])) this.agentsApi.list().subscribe({ next: ({ results }) => this.agents.set(results), error: () => this.error.set('No se pudieron cargar los agentes.') });
   }
   selectProperty(id: string): void { const property = this.properties().find((item) => item.id === id); if (property) { this.form.operation = property.operation; this.form.currency = property.currency; this.form.advisor_id = property.advisor?.id ?? ''; } }
   save(): void {

@@ -1,10 +1,12 @@
 from django.db.models import Q
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import viewsets, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.exceptions import PermissionDenied
 
-from core.permissions import is_manager, scoped_contact_queryset
+from core.permissions import is_manager, scoped_contact_queryset, scoped_property_queryset
+from properties.models import Property
 
 from .models import Contact, ContactActivity, FollowUp, PropertyInterest
 from .serializers import ContactActivitySerializer, ContactSerializer, FollowUpSerializer, PropertyInterestSerializer
@@ -70,8 +72,20 @@ class ContactViewSet(viewsets.ModelViewSet):
             return Response(PropertyInterestSerializer(contact.interests.select_related("property"), many=True, context={"request": request}).data)
         serializer = PropertyInterestSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
+        property = serializer.validated_data["property"]
+        if not scoped_property_queryset(Property.objects.all(), request.user).filter(pk=property.pk).exists():
+            raise PermissionDenied()
+        if PropertyInterest.objects.filter(contact=contact, property=property).exists():
+            raise serializers.ValidationError({"property_id": "Esta propiedad ya está vinculada."})
         serializer.save(contact=contact)
         return Response(serializer.data, status=201)
+
+    @action(detail=True, methods=["delete"], url_path="interests/(?P<interest_id>[^/.]+)")
+    def remove_interest(self, request, id=None, interest_id=None):
+        from django.shortcuts import get_object_or_404
+        interest = get_object_or_404(self.get_object().interests, pk=interest_id)
+        interest.delete()
+        return Response(status=204)
 
     @action(detail=True, methods=["get", "post"], url_path="follow-ups")
     def follow_ups(self, request, id=None):

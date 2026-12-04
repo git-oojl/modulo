@@ -39,6 +39,8 @@ class PropertyViewSet(viewsets.ModelViewSet):
         property = self.get_object()
         if not is_manager(self.request.user) and property.advisor_id != self.request.user.id:
             self.permission_denied(self.request)
+        if not is_manager(self.request.user) and "advisor" in serializer.validated_data and serializer.validated_data["advisor"] != self.request.user:
+            self.permission_denied(self.request, message="Solo gerencia puede reasignar propiedades.")
         serializer.save()
 
     def destroy(self, request, *args, **kwargs):

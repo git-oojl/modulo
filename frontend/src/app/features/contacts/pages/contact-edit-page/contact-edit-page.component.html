@@ -46,6 +46,19 @@
           </div>
         </section>
 
+        <section class="contact-edit__card" aria-labelledby="properties-interest-title">
+          <h2 id="properties-interest-title">Propiedades de interés</h2>
+          <p>Los cambios a los intereses se guardan al momento.</p>
+          @for (interest of contact.interests; track interest.id) {
+            <p class="interest-row"><span>{{ interest.property?.title || 'Propiedad' }} @if (interest.note) { — {{ interest.note }} }</span><button type="button" class="interest-remove" [disabled]="interestSaving()" (click)="removeInterest(interest.id)">Quitar</button></p>
+          } @empty { <p>Sin propiedades vinculadas.</p> }
+          <div class="contact-edit__fields">
+            <label class="contact-edit__field"><span>Propiedad</span><select name="interestProperty" [(ngModel)]="selectedProperty"><option value="">Selecciona una propiedad</option>@for (property of properties(); track property.id) { <option [value]="property.id">{{ property.title }}</option> }</select></label>
+            <label class="contact-edit__field"><span>Nota</span><input name="interestNote" [(ngModel)]="interestNote" /></label>
+          </div>
+          <button type="button" class="contact-edit__button contact-edit__button--secondary interest-add" [disabled]="!selectedProperty || interestSaving()" (click)="addInterest()">Vincular propiedad</button>
+        </section>
+
         <section class="contact-edit__card" aria-labelledby="edit-assignment-title">
           <h2 id="edit-assignment-title">Asignación y estado</h2>
           <div class="contact-edit__fields contact-edit__fields--compact">
