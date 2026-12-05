@@ -2,11 +2,12 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 import json
 from pathlib import Path
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+from django.utils.text import slugify
 
 from accounts.models import AccessRequest, AdvisorProfile, User
 from appointments.models import Appointment
@@ -23,7 +24,6 @@ class Command(BaseCommand):
     demo_password = "DemoPassword123!"
 
     def handle(self, *args, **options):
-        reference_day = timezone.localdate()
         organization = Organization.objects.first()
         if organization is None:
             organization = Organization.objects.create(
@@ -40,24 +40,30 @@ class Command(BaseCommand):
             if organization.legal_name == "Modulo Bienes Raíces Baja California, S.A. de C.V. · DEMO":
                 organization.legal_name = "Modulo Bienes Raíces Baja California, S.A. de C.V."
             organization.save(update_fields=("name", "legal_name", "updated_at"))
+        try:
+            reference_day = timezone.localdate(timezone.now(), ZoneInfo(organization.timezone))
+        except (ZoneInfoNotFoundError, ValueError):
+            reference_day = timezone.localdate()
         sources = self.seed_sources()
         users = self.seed_users()
         properties = self.seed_properties(users)
-        photographed_count = self.seed_photographed_properties(users)
+        self.seed_photographed_properties(users)
         contacts = self.seed_contacts(users, sources)
         self.seed_access_requests(users)
         self.seed_photographed_interests(contacts)
         self.seed_relationships(contacts, properties, users, reference_day)
         self.seed_appointments(contacts, properties, users, sources, reference_day)
         self.seed_closings(contacts, properties, users, reference_day)
-        historical_count = self.seed_dashboard_examples(contacts, users, sources, reference_day)
-        self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties) + photographed_count + historical_count} propiedades y {len(contacts)} contactos."))
+        self.seed_dashboard_examples(contacts, users, sources, reference_day)
+        self.seed_extended_portfolio(users, sources, reference_day)
+        self.seed_additional_inventory(users)
+        self.stdout.write(self.style.SUCCESS(f"Entorno de muestra listo para {organization.name}."))
         self.stdout.write("Contraseña inicial de cuentas nuevas: DemoPassword123! (las existentes conservan su contraseña).")
         self.stdout.write("Accesos: admin.demo, gerencia.demo, camila.ramos, diego.mendoza, sofia.soto y mateo.ruiz.")
 
     def seed_sources(self):
         names = ("guardia", "contacto_personal", "sitio_web", "recomendacion", "redes_sociales", "portales", "otro")
-        return {name: LeadSource.objects.update_or_create(name=name, defaults={"active": True, "sort_order": position})[0] for position, name in enumerate(names)}
+        return {name: LeadSource.objects.get_or_create(name=name, defaults={"active": True, "sort_order": position})[0] for position, name in enumerate(names)}
 
     def seed_users(self):
         definitions = (
@@ -185,6 +191,7 @@ class Command(BaseCommand):
             ("Paola Cárdenas", "paola.cardenas@example.test", "+52 664 555 0130", "pendiente"),
             ("Emilio Salazar", "emilio.salazar@example.test", "+52 686 555 0131", "pendiente"),
             ("Natalia Ríos", "natalia.rios@example.test", "+52 664 555 0132", "rechazada"),
+            ("Camila Ramos", "camila.ramos@example.test", "+52 664 555 0102", "aprobada"),
         ):
             AccessRequest.objects.get_or_create(email=email, defaults={"name": name, "phone": phone, "requested_role": User.Role.ADVISOR, "comments": "Experiencia en atención inmobiliaria en Baja California.", "privacy_accepted": True, "status": status, "reviewed_by": users["admin.demo"] if status != "pendiente" else None, "reviewed_at": timezone.now() if status != "pendiente" else None})
 
@@ -249,11 +256,8 @@ class Command(BaseCommand):
             closing = Closing.objects.filter(property=property).first()
             if not closing:
                 closing = register_closing(data={"property": property, "contact": contacts[contact_key], "advisor": users[advisor_key], "operation": operation, "closed_on": reference_day + timedelta(days=offset), "amount": Decimal(amount), "currency": "MXN", "notes": "Cierre generado como dato sintético de demostración.", "commission": {"percentage": Decimal(percentage), "status": commission_status, "agent_share_percentage": Decimal("60")}}, actor=users["gerencia.demo"])
-            if should_void and closing.status != Closing.Status.VOID:
-                void_closing(closing=closing, actor=users["gerencia.demo"])
-            property.status = Property.Status.CLOSED
-            property.is_public = False
-            property.save(update_fields=("status", "is_public", "updated_at"))
+                if should_void:
+                    void_closing(closing=closing, actor=users["gerencia.demo"])
 
     def seed_dashboard_examples(self, contacts, users, sources, reference_day):
         advisors = ("camila.ramos", "diego.mendoza", "sofia.soto", "mateo.ruiz")
@@ -278,7 +282,7 @@ class Command(BaseCommand):
                     "price": amount, "currency": currency,
                     "city": "Tijuana", "state": "Baja California", "neighborhood": neighborhood,
                 })
-            if not Closing.objects.filter(property=property, status=Closing.Status.CURRENT).exists():
+            if not Closing.objects.filter(property=property).exists():
                 month_index = reference_day.year * 12 + reference_day.month - 1 - index
                 year, month = divmod(month_index, 12)
                 closed_on = reference_day.replace(year=year, month=month + 1, day=min(reference_day.day, 10))
@@ -304,6 +308,79 @@ class Command(BaseCommand):
                 "result": "Visita realizada." if offset < 0 else "", "created_by": users["gerencia.demo"],
             })
         return len(neighborhoods)
+
+    def seed_extended_portfolio(self, users, sources, reference_day):
+        # Operaciones con inmuebles históricos propios para probar periodos y permisos.
+        examples = (
+            ("Isabel Navarro", "Lomas del Sol", "Tijuana", "camila.ramos", "venta", "MXN", "3780000", 0, "4", "60", "pendiente"),
+            ("Hugo Valencia", "Los Pinos", "Mexicali", "diego.mendoza", "renta", "MXN", "22000", 2, "8", "55", "confirmada"),
+            ("Cecilia Tapia", "Colinas de Chapultepec", "Tijuana", "sofia.soto", "venta", "USD", "295000", 3, "5", "65", "pendiente"),
+            ("Roberto Ochoa", "Villa Verde", "Mexicali", "mateo.ruiz", "venta", "MXN", "2750000", 4, "4.5", "50", "reportada_pagada"),
+            ("Mónica Barrera", "Estero Beach", "Ensenada", "camila.ramos", "renta", "USD", "1650", 5, "10", "60", "pendiente"),
+            ("Arturo Montaño", "Misión del Mar", "Playas de Rosarito", "diego.mendoza", "venta", "MXN", "4150000", 7, "5", "55", "confirmada"),
+            ("Patricia Nájera", "Las Palmas", "Tijuana", "sofia.soto", "venta", "MXN", "5480000", 12, "4", "70", "pendiente"),
+            ("Sergio Olmos", "Independencia", "Mexicali", "mateo.ruiz", "renta", "MXN", "18500", 27, "8", "50", "reportada_pagada"),
+            ("María Fernanda Acosta", "Valle del Rubí", "Tijuana", "camila.ramos", "venta", "MXN", "3150000", 1, "4.5", "60", "pendiente"),
+            ("Ricardo Zúñiga", "Jardines del Lago", "Mexicali", "diego.mendoza", "renta", "MXN", "19500", 6, "10", "50", "reportada_pagada"),
+            ("Lucía Paredes", "Costa Azul", "Ensenada", "sofia.soto", "venta", "USD", "265000", 20, "5", "65", "confirmada"),
+            ("Daniela Valdez", "Colinas de California", "Tijuana", "mateo.ruiz", "venta", "MXN", "4650000", 45, "4", "55", "pendiente"),
+            ("Omar Beltrán", "Nueva Ensenada", "Ensenada", "camila.ramos", "renta", "USD", "1400", 100, "8", "60", "confirmada"),
+            ("Alejandra Cota", "Villa Fontana", "Mexicali", "diego.mendoza", "venta", "MXN", "2350000", 185, None, None, "pendiente"),
+            ("Javier Murillo", "Real del Mar", "Tijuana", "sofia.soto", "venta", "USD", "380000", 270, "3.5", "70", "reportada_pagada"),
+            ("Renata Fuentes", "Baja del Mar", "Playas de Rosarito", "mateo.ruiz", "renta", "MXN", "24000", 365, "8", "50", "pendiente"),
+            ("Luis Fernando Ibarra", "Chapultepec", "Ensenada", "camila.ramos", "venta", "MXN", "5280000", 450, "5", "60", "confirmada"),
+            ("Adriana Meza", "Residencias Imperiales", "Mexicali", "diego.mendoza", "venta", "MXN", "2980000", 550, "4", "55", "pendiente"),
+            ("Mauricio Arce", "El Soler", "Tijuana", "sofia.soto", "renta", "MXN", "16500", 700, "10", "65", "reportada_pagada"),
+            ("Verónica Ceseña", "Primo Tapia", "Playas de Rosarito", "mateo.ruiz", "venta", "USD", "195000", 800, "5", "50", "pendiente"),
+        )
+        source_names = ("recomendacion", "sitio_web", "guardia", "redes_sociales", "portales", "contacto_personal")
+        for index, (name, neighborhood, city, agent, operation, currency, amount, days, percentage, share, payment) in enumerate(examples):
+            advisor = users[agent]
+            phone = f"+52 664 555 {1100 + index}"
+            contact, _ = Contact.objects.get_or_create(phone=phone, defaults={
+                "name": name, "email": f"{slugify(name).replace('-', '.')}@example.test", "advisor": advisor,
+                "source": sources[source_names[index % len(source_names)]], "status": Contact.Status.CLOSED_CLIENT,
+                "notes": f"Operación de {operation} en {neighborhood}; se conservan los datos de seguimiento.",
+            })
+            title = f"Casa en {neighborhood}, {city}"
+            property, created = Property.objects.get_or_create(title=title, advisor=advisor, defaults={
+                "type": Property.Type.HOUSE, "operation": operation, "status": Property.Status.ACTIVE,
+                "price": Decimal(amount), "currency": currency, "city": city, "state": "Baja California",
+                "neighborhood": neighborhood, "public_location": f"{neighborhood}, {city}",
+                "bedrooms": 2 + index % 4, "bathrooms": 1 + index % 3, "parking_spaces": index % 3,
+                "area_m2": Decimal(95 + index * 12), "land_area_m2": Decimal(140 + index * 15),
+                "description": "Información de referencia para una operación registrada en Baja California.",
+                "features": ["Estacionamiento", "Cerca de servicios"] if index % 2 else ["Patio", "Cocina integral"],
+            })
+            if created:
+                closing = register_closing(data={"property": property, "contact": contact, "advisor": advisor,
+                    "operation": operation, "closed_on": reference_day - timedelta(days=days), "amount": Decimal(amount),
+                    "currency": currency, "notes": "Operación concluida y documentada.",
+                    "commission": {"percentage": Decimal(percentage) if percentage else None,
+                        "agent_share_percentage": Decimal(share) if share else None,
+                        "status": CommissionEstimate.Status.REPORTED_PAID if payment in ("reportada_pagada", "confirmada") else CommissionEstimate.Status.PENDING}}, actor=users["gerencia.demo"])
+                if payment == "confirmada":
+                    closing.commission.payment_confirmed_at = self.moment(reference_day, -days, 12)
+                    closing.commission.payment_confirmed_by = users["gerencia.demo"]
+                    closing.commission.save()
+            PropertyInterest.objects.get_or_create(contact=contact, property=property, defaults={"note": "Propiedad asociada a la operación."})
+            ContactActivity.objects.get_or_create(contact=contact, type=ContactActivity.Type.NOTE, content="Se revisaron las condiciones de la operación.", defaults={"occurred_at": self.moment(reference_day, -days, 10), "created_by": advisor})
+
+    def seed_additional_inventory(self, users):
+        entries = (
+            ("Bodega en El Florido, Tijuana", "otro", "renta", "activa", "camila.ramos", "Tijuana", "El Florido", "48000"),
+            ("Departamento en Centro, Mexicali", "departamento", "renta", "reservada", "diego.mendoza", "Mexicali", "Centro", "16500"),
+            ("Casa en Valle Dorado, Ensenada", "casa", "venta", "borrador", "sofia.soto", "Ensenada", "Valle Dorado", "2850000"),
+        )
+        for title, kind, operation, status, advisor, city, neighborhood, price in entries:
+            Property.objects.get_or_create(title=title, advisor=users[advisor], defaults={
+                "type": kind, "operation": operation, "status": status, "price": Decimal(price), "currency": "MXN",
+                "city": city, "state": "Baja California", "neighborhood": neighborhood,
+                "public_location": f"{neighborhood}, {city}", "description": "Ficha de ejemplo para seguimiento interno.",
+                "bedrooms": 2 if kind in ("casa", "departamento") else None,
+                "bathrooms": 1, "parking_spaces": 1, "area_m2": Decimal("120"),
+                "features": ["Acceso a servicios", "Estacionamiento"],
+            })
 
     @staticmethod
     def moment(reference_day, offset, hour):

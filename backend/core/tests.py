@@ -11,6 +11,7 @@ from accounts.models import AccessRequest, User
 from appointments.models import Appointment
 from organizations.models import Organization
 from closings.models import Closing, CommissionEstimate
+from closings.services import void_closing
 from contacts.models import Contact, ContactActivity, PropertyInterest
 from properties.models import Property, PropertyMedia
 
@@ -51,11 +52,11 @@ class DemoSeedTests(TestCase):
         self.assertEqual(photographed.price, 1234567)
         commission.refresh_from_db()
         self.assertEqual(commission.agent_share_percentage, 37)
-        self.assertEqual(Property.objects.count(), 46)
+        self.assertEqual(Property.objects.count(), 69)
         self.assertFalse(Property.objects.filter(title__icontains="operación histórica").exists())
         self.assertFalse(Closing.objects.filter(notes="Operación histórica de muestra.").exists())
         self.assertFalse(Property.objects.filter(title__startswith="DEMO · ").exists())
-        self.assertEqual(Contact.objects.count(), 12)
+        self.assertEqual(Contact.objects.count(), 32)
         self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 28)
         self.assertEqual(PropertyMedia.objects.count(), 148)
         self.assertEqual(Property.objects.filter(media__isnull=False).distinct().count(), 28)
@@ -66,13 +67,33 @@ class DemoSeedTests(TestCase):
         self.assertTrue(CommissionEstimate.objects.filter(payment_confirmed_at__isnull=False).exists())
         self.assertEqual(AccessRequest.objects.filter(status="pendiente").count(), 2)
         self.assertEqual(Organization.objects.first().monthly_sales_target, 5)
+        self.assertEqual(set(Property.objects.values_list("type", flat=True)), {choice.value for choice in Property.Type})
+        self.assertEqual(set(Property.objects.values_list("status", flat=True)), {choice.value for choice in Property.Status})
+        self.assertEqual(set(Appointment.objects.values_list("status", flat=True)), {choice.value for choice in Appointment.Status})
+        self.assertEqual(set(Appointment.objects.values_list("purpose", flat=True)), {choice.value for choice in Appointment.Purpose})
         self.assertFalse(PropertyMedia.objects.filter(file__endswith=".svg").exists())
-        self.assertEqual(Closing.objects.count(), 8)
-        self.assertEqual(Closing.objects.filter(status=Closing.Status.CURRENT).count(), 7)
-        self.assertEqual(Property.objects.filter(status=Property.Status.CLOSED).count(), 8)
+        self.assertEqual(Closing.objects.count(), 28)
+        self.assertEqual(Closing.objects.filter(status=Closing.Status.CURRENT).count(), 27)
+        self.assertEqual(Property.objects.filter(status=Property.Status.CLOSED).count(), 28)
         self.assertGreater(Property.objects.filter(city="Tijuana").count(), 12)
-        self.assertEqual(Property.objects.filter(city="Mexicali").count(), 5)
-        self.assertEqual(Property.objects.filter(city="Playas de Rosarito").count(), 2)
+        self.assertEqual(Property.objects.filter(city="Mexicali").count(), 12)
+        self.assertEqual(Property.objects.filter(city="Playas de Rosarito").count(), 5)
+        client = APIClient()
+        client.force_authenticate(User.objects.get(username="gerencia.demo"))
+        for period in ("week", "month", "quarter", "year", "all"):
+            response = client.get(f"/api/v1/dashboard/?period={period}")
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertTrue(any(bucket["values"] for bucket in data["finance_series"]), period)
+            self.assertTrue(data["money_by_currency"], period)
+        weekly = client.get("/api/v1/dashboard/?period=week").json()
+        self.assertGreaterEqual(sum(bool(bucket["values"]) for bucket in weekly["finance_series"]), 6)
+        self.assertEqual({item["currency"] for item in weekly["money_by_currency"]}, {"MXN", "USD"})
+        for username in ("camila.ramos", "diego.mendoza", "sofia.soto", "mateo.ruiz"):
+            client.force_authenticate(User.objects.get(username=username))
+            dashboard = client.get("/api/v1/dashboard/?period=month")
+            self.assertEqual(dashboard.status_code, 200)
+            self.assertTrue(dashboard.json()["money_by_currency"], username)
 
     def test_seed_updates_legacy_titles(self):
         call_command("seed_demo", verbosity=0)
@@ -84,7 +105,16 @@ class DemoSeedTests(TestCase):
 
         property.refresh_from_db()
         self.assertEqual(property.title, "Casa contemporánea en Cacho, Tijuana")
-        self.assertEqual(Property.objects.count(), 46)
+        self.assertEqual(Property.objects.count(), 69)
+
+    def test_seed_does_not_recreate_voided_closing(self):
+        call_command("seed_demo", verbosity=0)
+        closing = Closing.objects.get(property__title="Casa en Zona Río, Tijuana")
+        void_closing(closing=closing, actor=User.objects.get(username="gerencia.demo"))
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(Closing.objects.filter(property=closing.property).count(), 1)
+        closing.refresh_from_db()
+        self.assertEqual(closing.status, Closing.Status.VOID)
 
     def test_archive_title_update_preserves_listing(self):
         call_command("seed_demo", verbosity=0)
@@ -100,7 +130,7 @@ class DemoSeedTests(TestCase):
         self.assertEqual(property.title, "Casa en Bulevar Valparaíso, Santa Fe, Tijuana")
         self.assertEqual(property.pk, old_id)
         self.assertEqual(set(property.media.values_list("pk", flat=True)), old_media)
-        self.assertEqual(Property.objects.count(), 46)
+        self.assertEqual(Property.objects.count(), 69)
 
     def test_seed_preserves_user_media(self):
         call_command("seed_demo", verbosity=0)
