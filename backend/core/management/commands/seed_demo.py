@@ -8,7 +8,7 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from accounts.models import AdvisorProfile, User
+from accounts.models import AccessRequest, AdvisorProfile, User
 from appointments.models import Appointment
 from appointments.services import complete_appointment
 from closings.models import Closing, CommissionEstimate
@@ -45,12 +45,14 @@ class Command(BaseCommand):
         properties = self.seed_properties(users)
         photographed_count = self.seed_photographed_properties(users)
         contacts = self.seed_contacts(users, sources)
+        self.seed_access_requests(users)
+        self.seed_photographed_interests(contacts)
         self.seed_relationships(contacts, properties, users, reference_day)
         self.seed_appointments(contacts, properties, users, sources, reference_day)
         self.seed_closings(contacts, properties, users, reference_day)
         historical_count = self.seed_dashboard_examples(contacts, users, sources, reference_day)
         self.stdout.write(self.style.SUCCESS(f"Entorno demo listo para {organization.name}: {len(users)} cuentas, {len(properties) + photographed_count + historical_count} propiedades y {len(contacts)} contactos."))
-        self.stdout.write("Contraseña de todas las cuentas demo: DemoPassword123!")
+        self.stdout.write("Contraseña inicial de cuentas nuevas: DemoPassword123! (las existentes conservan su contraseña).")
         self.stdout.write("Accesos: admin.demo, gerencia.demo, camila.ramos, diego.mendoza, sofia.soto y mateo.ruiz.")
 
     def seed_sources(self):
@@ -69,15 +71,15 @@ class Command(BaseCommand):
         users = {}
         for username, first_name, last_name, email, role, phone, license_number in definitions:
             user, created = User.objects.get_or_create(username=username)
-            if username != "admin.demo" or created or (user.first_name, user.last_name) == ("Valentina", "Ortega"):
+            if created:
                 user.first_name, user.last_name = first_name, last_name
-            user.email, user.role = email, role
-            user.is_active = True
-            user.is_staff = role in {User.Role.ADMIN, User.Role.MANAGER}
-            user.is_superuser = role == User.Role.ADMIN
-            user.set_password(self.demo_password)
-            user.save()
-            AdvisorProfile.objects.update_or_create(user=user, defaults={"phone": phone, "license_number": license_number, "active": True})
+                user.email, user.role = email, role
+                user.is_active = True
+                user.is_staff = role in {User.Role.ADMIN, User.Role.MANAGER}
+                user.is_superuser = role == User.Role.ADMIN
+                user.set_password(self.demo_password)
+                user.save()
+            AdvisorProfile.objects.get_or_create(user=user, defaults={"phone": phone, "license_number": license_number, "active": True})
             users[username] = user
         return users
 
@@ -116,10 +118,9 @@ class Command(BaseCommand):
             if not property:
                 property = Property.objects.filter(title__in=(clean_title, old_clean_title), advisor=users[advisor]).first()
             if property:
-                for field, value in defaults.items():
-                    setattr(property, field, value)
-                property.title = clean_title
-                property.save()
+                if property.title != clean_title:
+                    property.title = clean_title
+                    property.save(update_fields=("title", "updated_at"))
             else:
                 property = Property.objects.create(title=clean_title, **defaults)
             self.ensure_cover(property, key)
@@ -152,11 +153,18 @@ class Command(BaseCommand):
                             media.save(update_fields=("alt_text",))
             property = existing
             if not property:
+                residential = item["kind"] in ("casa", "departamento")
                 property, _ = Property.objects.get_or_create(title=title, advisor=users[item["advisor"]], defaults={
-                    "description": "Fotografías de la propiedad. Precio y tipo de operación de ejemplo; confirmar antes de publicar.", "type": item["kind"],
+                    "description": "Fotografías de la propiedad. Precio, características y tipo de operación de ejemplo; confirmar antes de publicar.", "type": item["kind"],
                     "operation": item["operation"], "status": Property.Status.ACTIVE, "price": price,
                     "currency": "MXN", "country": "México", "state": "Baja California", "city": city,
                     "neighborhood": neighborhood, "public_location": f"{neighborhood}, {city}" if city != "Por confirmar" else neighborhood, "is_public": False,
+                    "bedrooms": 2 + index % 4 if residential else None,
+                    "bathrooms": 1 + index % 3 if residential else (1 if item["kind"] in ("oficina", "comercial") else None),
+                    "parking_spaces": 1 + index % 3 if residential else None,
+                    "area_m2": Decimal(85 + index * 7) if residential else None,
+                    "land_area_m2": Decimal(130 + index * 9) if item["kind"] in ("casa", "terreno") else None,
+                    "features": (["Cocina integral", "Patio", "Acceso controlado"] if index % 2 == 0 else ["Terraza", "Estacionamiento", "Cerca de servicios"]) if residential else ["Ubicación accesible"],
                 })
             photos = [root / key / name for name in item["photos"]]
             if not photos:
@@ -171,6 +179,20 @@ class Command(BaseCommand):
                                       is_cover=not property.media.filter(is_cover=True).exists())
                 media.file.save(filename, ContentFile(photo.read_bytes()), save=True)
         return len(definitions)
+
+    def seed_access_requests(self, users):
+        for name, email, phone, status in (
+            ("Paola Cárdenas", "paola.cardenas@example.test", "+52 664 555 0130", "pendiente"),
+            ("Emilio Salazar", "emilio.salazar@example.test", "+52 686 555 0131", "pendiente"),
+            ("Natalia Ríos", "natalia.rios@example.test", "+52 664 555 0132", "rechazada"),
+        ):
+            AccessRequest.objects.get_or_create(email=email, defaults={"name": name, "phone": phone, "requested_role": User.Role.ADVISOR, "comments": "Experiencia en atención inmobiliaria en Baja California.", "privacy_accepted": True, "status": status, "reviewed_by": users["admin.demo"] if status != "pendiente" else None, "reviewed_at": timezone.now() if status != "pendiente" else None})
+
+    def seed_photographed_interests(self, contacts):
+        listings = list(Property.objects.filter(status=Property.Status.ACTIVE, media__file__contains="seed-").distinct().order_by("title")[:8])
+        keys = ("andrea-vega", "bruno-castro", "carla-lopez", "gabriela-ruiz", "hector-solis", "ines-bernal")
+        for index, property in enumerate(listings):
+            PropertyInterest.objects.get_or_create(contact=contacts[keys[index % len(keys)]], property=property, defaults={"note": "Solicitó información y fotografías para comparar opciones."})
 
     def seed_contacts(self, users, sources):
         definitions = (
@@ -189,7 +211,7 @@ class Command(BaseCommand):
         )
         contacts = {}
         for key, name, phone, email, status, advisor, source, notes in definitions:
-            contact, _ = Contact.objects.update_or_create(phone=phone, defaults={"name": name, "email": email, "status": status, "advisor": users[advisor] if advisor else None, "source": sources[source], "notes": notes})
+            contact, _ = Contact.objects.get_or_create(phone=phone, defaults={"name": name, "email": email, "status": status, "advisor": users[advisor] if advisor else None, "source": sources[source], "notes": notes})
             contacts[key] = contact
         return contacts
 
@@ -197,23 +219,21 @@ class Command(BaseCommand):
         for contact_key, property_key, note in (
             ("andrea-vega", "casa-centro", "Comparando opciones de 3 recámaras."), ("andrea-vega", "depa-rio", "Desea conocer amenidades y cuota de mantenimiento."), ("bruno-castro", "oficina-rio", "Requiere espacio para 12 personas."), ("carla-lopez", "loft-playas", "Pregunta si aceptan mascota pequeña."), ("gabriela-ruiz", "local-otay", "Necesita validar uso de suelo en Mexicali."), ("hector-solis", "terreno-santa-fe", "Solicita proyección de plusvalía en Mexicali."), ("ines-bernal", "casa-chapultepec", "Segunda visita con su familia."), ("karla-ortiz", "casa-centro", "Consulta pública inicial."),
         ):
-            PropertyInterest.objects.update_or_create(contact=contacts[contact_key], property=properties[property_key], defaults={"note": note})
+            PropertyInterest.objects.get_or_create(contact=contacts[contact_key], property=properties[property_key], defaults={"note": note})
         for contact_key, activity_type, content, offset, user_key in (
             ("andrea-vega", "llamada", "Llamada de descubrimiento: presupuesto y zonas confirmados.", -4, "camila.ramos"), ("andrea-vega", "nota", "Enviar comparativo antes de la visita.", -2, "camila.ramos"), ("bruno-castro", "correo", "Se compartieron planos y condiciones de renta.", -3, "diego.mendoza"), ("carla-lopez", "nota", "Cliente prefiere contrato anual y entrada en diciembre.", -1, "sofia.soto"), ("elena-prado", "cambio_estado", "Marcado como perdido después de confirmar operación externa.", -12, "mateo.ruiz"), ("fernando-gil", "llamada", "Tercer intento sin respuesta; se desactiva el seguimiento.", -21, "camila.ramos"), ("leonardo-paz", "nota", "Pendiente visita de captación y valuación inicial.", -1, "camila.ramos"),
         ):
-            ContactActivity.objects.update_or_create(contact=contacts[contact_key], type=activity_type, content=content, defaults={"occurred_at": self.moment(reference_day, offset, 11), "created_by": users[user_key]})
+            ContactActivity.objects.get_or_create(contact=contacts[contact_key], type=activity_type, content=content, defaults={"occurred_at": self.moment(reference_day, offset, 11), "created_by": users[user_key]})
         for contact_key, user_key, offset, note, status in (
             ("andrea-vega", "camila.ramos", 1, "Enviar comparativo de propiedades antes de las 18:00.", "pendiente"), ("bruno-castro", "diego.mendoza", 2, "Confirmar visita a la oficina con socio.", "pendiente"), ("carla-lopez", "sofia.soto", 0, "Validar documentos para solicitud de renta.", "pendiente"), ("gabriela-ruiz", "diego.mendoza", -1, "Compartir ficha técnica del local.", "pendiente"), ("hector-solis", "mateo.ruiz", 4, "Revisar propuesta de inversión en terrenos.", "pendiente"), ("ines-bernal", "sofia.soto", -2, "Seguimiento posterior a segunda visita.", "completado"),
         ):
-            follow_up, _ = FollowUp.objects.get_or_create(contact=contacts[contact_key], note=note, defaults={"assigned_to": users[user_key], "due_at": self.moment(reference_day, offset, 10)})
-            follow_up.assigned_to, follow_up.due_at, follow_up.status = users[user_key], self.moment(reference_day, offset, 10), status
-            follow_up.completed_at = self.moment(reference_day, -1, 16) if status == FollowUp.Status.COMPLETED else None
-            follow_up.completed_by = users[user_key] if status == FollowUp.Status.COMPLETED else None
-            follow_up.save()
+            FollowUp.objects.get_or_create(contact=contacts[contact_key], note=note, defaults={"assigned_to": users[user_key], "due_at": self.moment(reference_day, offset, 10), "status": status, "completed_at": self.moment(reference_day, -1, 16) if status == FollowUp.Status.COMPLETED else None, "completed_by": users[user_key] if status == FollowUp.Status.COMPLETED else None})
 
     def seed_appointments(self, contacts, properties, users, sources, reference_day):
         definitions = (
             ("andrea-vega", "casa-centro", "camila.ramos", "sitio_web", "visita", "confirmada", 1, 11, "Visita confirmada; llegará con su pareja.", ""), ("bruno-castro", "oficina-rio", "diego.mendoza", "recomendacion", "visita", "programada", 3, 16, "Visita con socio y responsable administrativo.", ""), ("carla-lopez", "loft-playas", "sofia.soto", "redes_sociales", "visita", "completada", -3, 12, "Le gustó el inmueble; enviará documentación para renta.", "Resultado registrado en historial."), ("leonardo-paz", None, "camila.ramos", "otro", "captacion", "programada", 2, 10, "Visita de captación para evaluar vivienda.", ""), ("gabriela-ruiz", "local-otay", "diego.mendoza", "sitio_web", "visita", "no_asistio", -2, 17, "No asistió; pidió reagendar su visita a Mexicali.", ""), ("ines-bernal", "casa-chapultepec", "sofia.soto", "redes_sociales", "visita", "cancelada", -1, 14, "Cancelada por conflicto de horario.", ""), ("hector-solis", "terreno-santa-fe", "mateo.ruiz", "recomendacion", "visita", "programada", 5, 9, "Recorrido de lote y explicación de servicios en Mexicali.", ""),
+            ("andrea-vega", "depa-rio", "camila.ramos", "portales", "cierre", "confirmada", 6, 12, "Revisión de documentos para firma.", ""),
+            ("leonardo-paz", "casa-lomas", "camila.ramos", "contacto_personal", "otro", "programada", 8, 13, "Reunión para revisar la valuación.", ""),
         )
         for contact_key, property_key, advisor_key, source_key, purpose, status, offset, hour, notes, result in definitions:
             appointment, created = Appointment.objects.get_or_create(contact=contacts[contact_key], notes=notes, defaults={"property": properties[property_key] if property_key else None, "advisor": users[advisor_key], "source": sources[source_key], "purpose": purpose, "status": "programada" if status == "completada" else status, "starts_at": self.moment(reference_day, offset, hour), "ends_at": self.moment(reference_day, offset, hour + 1), "created_by": users["gerencia.demo"]})
@@ -242,6 +262,9 @@ class Command(BaseCommand):
         for index, neighborhood in enumerate(neighborhoods):
             advisor = users[advisors[index % len(advisors)]]
             contact = contacts[contact_keys[index]]
+            operation = "renta" if index in (2, 5) else "venta"
+            currency = "USD" if index == 4 else "MXN"
+            amount = Decimal(18000 + index * 1800 if operation == "renta" else 240000 if currency == "USD" else 2200000 + index * 475000)
             title = f"Casa en {neighborhood}, Tijuana"
             old_title = f"{title} (operación histórica)"
             property = Property.objects.filter(title=old_title, advisor=advisor).first()
@@ -251,15 +274,16 @@ class Command(BaseCommand):
                 property.closings.filter(notes="Operación histórica de muestra.").update(notes="Operación de compraventa registrada.")
             else:
                 property, _ = Property.objects.get_or_create(title=title, advisor=advisor, defaults={
-                    "type": "casa", "operation": "venta", "status": Property.Status.ACTIVE,
-                    "price": Decimal(2200000 + index * 475000), "currency": "MXN",
+                    "type": "casa", "operation": operation, "status": Property.Status.ACTIVE,
+                    "price": amount, "currency": currency,
                     "city": "Tijuana", "state": "Baja California", "neighborhood": neighborhood,
                 })
             if not Closing.objects.filter(property=property, status=Closing.Status.CURRENT).exists():
                 month_index = reference_day.year * 12 + reference_day.month - 1 - index
                 year, month = divmod(month_index, 12)
                 closed_on = reference_day.replace(year=year, month=month + 1, day=min(reference_day.day, 10))
-                closing = register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": "venta", "closed_on": closed_on, "amount": property.price, "currency": "MXN", "notes": "Operación de compraventa registrada.", "commission": {"percentage": Decimal("5"), "agent_share_percentage": Decimal(str(50 + (index % 3) * 10))}}, actor=users["gerencia.demo"])
+                percentage = (Decimal("4"), Decimal("5"), Decimal("10"), None, Decimal("3.5"), Decimal("8"))[index]
+                closing = register_closing(data={"property": property, "contact": contact, "advisor": advisor, "operation": property.operation, "closed_on": closed_on, "amount": property.price, "currency": property.currency, "notes": "Operación registrada con cliente y propiedad vinculados.", "commission": {"percentage": percentage, "agent_share_percentage": Decimal(str(50 + (index % 3) * 10)) if percentage is not None else None}}, actor=users["gerencia.demo"])
                 if index % 3 == 1:
                     closing.commission.status = CommissionEstimate.Status.REPORTED_PAID
                     closing.commission.payment_confirmed_at = self.moment(closed_on, 0, 12)

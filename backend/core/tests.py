@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from accounts.models import User
+from accounts.models import AccessRequest, User
 from appointments.models import Appointment
 from organizations.models import Organization
 from closings.models import Closing, CommissionEstimate
@@ -29,7 +29,11 @@ class DemoSeedTests(TestCase):
         self.assertEqual(admin.display_name, "Admin")
         admin.first_name = "María"
         admin.last_name = "Pérez"
-        admin.save(update_fields=("first_name", "last_name"))
+        admin.set_password("OtraContraseña123!")
+        admin.save(update_fields=("first_name", "last_name", "password"))
+        contact = Contact.objects.get(phone="+52 664 555 1001")
+        contact.notes = "Información actualizada por el equipo."
+        contact.save(update_fields=("notes",))
         photographed = Property.objects.get(title="Casa en Caborca, Chapultepec, Tijuana")
         photographed.price = 1234567
         photographed.save(update_fields=("price",))
@@ -40,6 +44,9 @@ class DemoSeedTests(TestCase):
 
         admin.refresh_from_db()
         self.assertEqual(admin.display_name, "María Pérez")
+        self.assertTrue(admin.check_password("OtraContraseña123!"))
+        contact.refresh_from_db()
+        self.assertEqual(contact.notes, "Información actualizada por el equipo.")
         photographed.refresh_from_db()
         self.assertEqual(photographed.price, 1234567)
         commission.refresh_from_db()
@@ -52,6 +59,13 @@ class DemoSeedTests(TestCase):
         self.assertEqual(PropertyMedia.objects.filter(is_cover=True).count(), 28)
         self.assertEqual(PropertyMedia.objects.count(), 148)
         self.assertEqual(Property.objects.filter(media__isnull=False).distinct().count(), 28)
+        self.assertGreater(Property.objects.filter(media__isnull=False, bedrooms__isnull=False, bathrooms__isnull=False).distinct().count(), 10)
+        self.assertTrue(Closing.objects.filter(status=Closing.Status.CURRENT, operation="renta").exists())
+        self.assertTrue(Closing.objects.filter(status=Closing.Status.CURRENT, currency="USD").exists())
+        self.assertTrue(CommissionEstimate.objects.filter(percentage__isnull=True).exists())
+        self.assertTrue(CommissionEstimate.objects.filter(payment_confirmed_at__isnull=False).exists())
+        self.assertEqual(AccessRequest.objects.filter(status="pendiente").count(), 2)
+        self.assertEqual(Organization.objects.first().monthly_sales_target, 5)
         self.assertFalse(PropertyMedia.objects.filter(file__endswith=".svg").exists())
         self.assertEqual(Closing.objects.count(), 8)
         self.assertEqual(Closing.objects.filter(status=Closing.Status.CURRENT).count(), 7)
