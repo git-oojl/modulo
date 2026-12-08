@@ -234,7 +234,7 @@ function Start-DockerDaemon {
     if ($dockerDesktop) {
         Write-Host 'Docker Desktop no estaba iniciado; se iniciara y se esperara a que el motor este listo...'
         try {
-            Start-Process -FilePath $dockerDesktop -ErrorAction Stop
+            Start-Process -FilePath $dockerDesktop -WindowStyle Hidden -ErrorAction Stop
         } catch {
             Write-Warning "No se pudo abrir Docker Desktop en $dockerDesktop. Abre Docker Desktop manualmente y confirma que termina de iniciar."
             return $false
@@ -371,6 +371,40 @@ function Confirm-MigrationsAfterDocker {
             'N' { return $false }
             default { Write-Warning 'Respuesta no valida. Escribe Y o N.' }
         }
+    }
+}
+
+function Initialize-ModuloBackend {
+    Require-Command 'uv' 'Instala uv o elige la opcion [2] para preparar las herramientas.'
+    $envFile = Join-Path $backendPath '.env'
+    if (-not (Test-Path -LiteralPath $envFile)) {
+        Copy-Item -LiteralPath (Join-Path $backendPath '.env.example') -Destination $envFile
+        Write-Host '[OK] Creado backend/.env para desarrollo.'
+    } else {
+        Write-Host '[OK] backend/.env ya existe; no se modifica.'
+    }
+    Push-Location $backendPath
+    try {
+        $pythonVersion = (Get-Content (Join-Path $backendPath '.python-version') -Raw).Trim()
+        if ([string]::IsNullOrWhiteSpace($pythonVersion)) { throw 'backend/.python-version no contiene una version de Python.' }
+        Write-Host "[Backend] Preparando Python $pythonVersion y dependencias de uv.lock..."
+        uv python install $pythonVersion
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo instalar Python con uv.' }
+        uv sync --frozen --python $pythonVersion
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudieron sincronizar las dependencias Python.' }
+    } finally {
+        Pop-Location
+    }
+}
+
+function Test-ModuloDemoTarget {
+    Push-Location $backendPath
+    try {
+        Write-Host '[Datos demo] Verificando el destino local de PostgreSQL...'
+        uv run --frozen --no-sync --env-file .env python manage.py check_demo_target
+        if ($LASTEXITCODE -ne 0) { throw 'No se cargaron datos demo: revisa la configuracion efectiva de PostgreSQL y las variables de entorno.' }
+    } finally {
+        Pop-Location
     }
 }
 
@@ -823,13 +857,17 @@ if ($preparationChoice -eq 'Docker') {
 
 if ($preparationChoice -eq 'Migrate' -or $preparationChoice -eq 'SeedDemo') {
     $maintenanceDescription = if ($preparationChoice -eq 'SeedDemo') {
-        'iniciar PostgreSQL si hace falta, aplicar migraciones y cargar datos demo sinteticos'
+        'preparar el backend, iniciar PostgreSQL, aplicar migraciones y cargar datos demo sinteticos'
     } else {
         'iniciar PostgreSQL si hace falta y aplicar solo las migraciones Django'
     }
     if (-not (Confirm-PreparationChoice $maintenanceDescription)) {
         Write-Host 'No se realizo ninguna accion.'
         exit 0
+    }
+
+    if ($preparationChoice -eq 'SeedDemo') {
+        Initialize-ModuloBackend
     }
 
     if (-not (Test-DockerToolingAvailable)) {
@@ -852,11 +890,16 @@ if ($preparationChoice -eq 'Migrate' -or $preparationChoice -eq 'SeedDemo') {
         Pop-Location
     }
 
+    if ($preparationChoice -eq 'SeedDemo') { Test-ModuloDemoTarget }
     Invoke-ModuloMigrations
     if ($preparationChoice -eq 'SeedDemo') {
         Invoke-ModuloDemoSeed
     }
-    Write-Host '[OK] No se modificaron las dependencias del backend ni el frontend.'
+    if ($preparationChoice -eq 'SeedDemo') {
+        Write-Host '[OK] Entorno backend y datos demo preparados; el frontend no se modifico.'
+    } else {
+        Write-Host '[OK] No se modificaron las dependencias del backend ni el frontend.'
+    }
     exit 0
 }
 
@@ -888,28 +931,7 @@ Require-Command 'uv' 'Instala uv: https://docs.astral.sh/uv/'
 
 Write-Host ''
 Write-Host '[1/3] Preparando backend...'
-$envFile = Join-Path $backendPath '.env'
-if (-not (Test-Path $envFile)) {
-    Copy-Item (Join-Path $backendPath '.env.example') $envFile
-    Write-Host '[OK] Creado backend/.env para desarrollo.'
-} else {
-    Write-Host '[OK] backend/.env ya existe; no se modifica.'
-}
-
-Push-Location $backendPath
-try {
-    $pythonVersion = (Get-Content (Join-Path $backendPath '.python-version') -Raw).Trim()
-    if ([string]::IsNullOrWhiteSpace($pythonVersion)) { throw 'backend/.python-version no contiene una version de Python.' }
-    Write-Host "[... ] Asegurando Python $pythonVersion con uv..."
-    uv python install $pythonVersion
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo instalar Python con uv.' }
-    Write-Host '[... ] Sincronizando dependencias backend desde uv.lock...'
-    uv sync --frozen --python $pythonVersion
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron sincronizar las dependencias Python.' }
-    Write-Host '[OK] Entorno backend sincronizado con uv.lock.'
-} finally {
-    Pop-Location
-}
+Initialize-ModuloBackend
 
 Write-Host ''
 Write-Host '[2/3] Preparando frontend...'

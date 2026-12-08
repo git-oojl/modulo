@@ -33,7 +33,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 
 Funciona con Windows PowerShell 5.1 y PowerShell 7; si la política local lo permite, también puedes usar `.\scripts\setup.ps1`.
 
-Usa `[1]` para preparar un entorno ya equipado, `[2]` para una instalación completa, `[3]` para comprobar el estado, `[4]` para Docker/PostgreSQL (con migraciones opcionales), `[5]` para solo migraciones y `[6]` para migrar y cargar la semilla sintética. El primer `npm ci` puede tardar; las repeticiones omiten esa instalación si el lockfile y las dependencias siguen válidos. Consulta [la guía de herramientas](docs/INSTALACION_HERRAMIENTAS.md) para los detalles y diagnósticos.
+Usa `[1]` para preparar un entorno ya equipado, `[2]` para una instalación completa, `[3]` para comprobar el estado, `[4]` para Docker/PostgreSQL (con migraciones opcionales), `[5]` para solo migraciones y `[6]` para preparar el backend, migrar y cargar la semilla sintética local. La opción `[6]` requiere uv y Docker con Compose y verifica que la configuración efectiva apunte a la base local de desarrollo; no instala el frontend. El primer `npm ci` puede tardar; las repeticiones omiten esa instalación si el lockfile y las dependencias siguen válidos. Consulta [la guía de herramientas](docs/INSTALACION_HERRAMIENTAS.md) para los detalles y diagnósticos.
 
 ![Menú actual del preparador de Windows](docs/screenshots/setup-menu-current.png)
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -24,6 +24,7 @@ class Command(BaseCommand):
     demo_password = "DemoPassword123!"
 
     def handle(self, *args, **options):
+        self.photo_definitions = self.load_photo_definitions()
         organization = Organization.objects.first()
         if organization is None:
             organization = Organization.objects.create(
@@ -140,9 +141,26 @@ class Command(BaseCommand):
             if name.startswith(f"demo-{key}") and name.endswith(".svg") and media.alt_text.startswith(("Imagen de demostración:", "Imagen de ")):
                 media.delete()
 
+    def load_photo_definitions(self):
+        root = Path(__file__).resolve().parents[2] / "seed_photos"
+        try:
+            definitions = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+            if not isinstance(definitions, list) or not definitions:
+                raise ValueError("El manifiesto de fotografías está vacío o no es una lista.")
+            for item in definitions:
+                if not item["photos"]:
+                    raise ValueError(f"No hay fotografías para {item['key']}.")
+                for name in item["photos"]:
+                    photo = root / item["key"] / name
+                    if not photo.is_file():
+                        raise ValueError(f"Falta la fotografía {photo}.")
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise CommandError(f"No se puede cargar la semilla de fotografías: {error}") from error
+        return definitions
+
     def seed_photographed_properties(self, users):
         root = Path(__file__).resolve().parents[2] / "seed_photos"
-        definitions = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        definitions = self.photo_definitions
         for index, item in enumerate(definitions):
             key, title = item["key"], item["title"]
             city, neighborhood = item["city"], item["neighborhood"]
@@ -179,7 +197,10 @@ class Command(BaseCommand):
                 if not photo.is_file():
                     raise RuntimeError(f"Falta la fotografía de semilla {photo}.")
                 filename = f"seed-{key}-{photo.stem}.webp"
-                if property.media.filter(file__endswith=filename).exists():
+                existing_media = property.media.filter(file__endswith=filename).first()
+                if existing_media:
+                    if not existing_media.file.storage.exists(existing_media.file.name):
+                        existing_media.file.save(filename, ContentFile(photo.read_bytes()), save=True)
                     continue
                 media = PropertyMedia(property=property, alt_text=f"{title} - foto {photo_index + 1}", sort_order=photo_index,
                                       is_cover=not property.media.filter(is_cover=True).exists())

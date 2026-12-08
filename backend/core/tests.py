@@ -1,9 +1,10 @@
 from tempfile import TemporaryDirectory
 from datetime import timedelta
+from unittest.mock import MagicMock, patch
 
-from django.core.management import call_command
+from django.core.management import call_command, CommandError
 from django.core.files.base import ContentFile
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -23,6 +24,18 @@ class DemoSeedTests(TestCase):
         self.settings_override.enable()
         self.addCleanup(self.settings_override.disable)
         self.addCleanup(self.media_directory.cleanup)
+
+    def test_missing_seed_photo_fails_before_creating_data(self):
+        with patch("pathlib.Path.is_file", return_value=False):
+            with self.assertRaises(CommandError):
+                call_command("seed_demo", verbosity=0)
+        self.assertFalse(Organization.objects.exists())
+
+    def test_empty_seed_manifest_fails_before_creating_data(self):
+        with patch("pathlib.Path.read_text", return_value="[]"):
+            with self.assertRaises(CommandError):
+                call_command("seed_demo", verbosity=0)
+        self.assertFalse(Organization.objects.exists())
 
     def test_seed_is_idempotent(self):
         call_command("seed_demo", verbosity=0)
@@ -134,6 +147,8 @@ class DemoSeedTests(TestCase):
 
     def test_seed_preserves_user_media(self):
         call_command("seed_demo", verbosity=0)
+        seeded_photo = PropertyMedia.objects.filter(file__contains="seed-").first()
+        seeded_photo.file.delete(save=False)
         property = Property.objects.get(title="Casa contemporánea en Cacho, Tijuana")
         old = PropertyMedia(property=property, alt_text="Imagen de demostración: Casa", is_cover=True)
         old.file.save("demo-casa-centro.svg", ContentFile(b"<svg></svg>"))
@@ -145,8 +160,33 @@ class DemoSeedTests(TestCase):
 
         self.assertFalse(PropertyMedia.objects.filter(pk=old.pk).exists())
         self.assertTrue(PropertyMedia.objects.filter(pk=user_media.pk).exists())
+        seeded_photo.refresh_from_db()
+        self.assertTrue(seeded_photo.file.storage.exists(seeded_photo.file.name))
         from pathlib import Path
         self.assertTrue(Path(old_path).exists())
+
+
+class DemoTargetTests(SimpleTestCase):
+    @override_settings(DEBUG=True)
+    @patch("core.management.commands.check_demo_target.connection")
+    def test_accepts_only_local_compose_target(self, connection):
+        connection.settings_dict = {"ENGINE": "django.db.backends.postgresql", "HOST": "127.0.0.1", "PORT": "5432", "NAME": "modulo", "USER": "modulo"}
+        connection.cursor.return_value.__enter__.return_value.fetchone.return_value = ("modulo", "modulo")
+        call_command("check_demo_target", verbosity=0)
+        for field, unsafe in (("HOST", "remote.example"), ("PORT", "5433"), ("NAME", "production"), ("USER", "postgres"), ("ENGINE", "django.db.backends.sqlite3")):
+            with self.subTest(field=field):
+                original = connection.settings_dict[field]
+                connection.settings_dict[field] = unsafe
+                with self.assertRaises(CommandError):
+                    call_command("check_demo_target", verbosity=0)
+                connection.settings_dict[field] = original
+
+    @override_settings(DEBUG=False)
+    @patch("core.management.commands.check_demo_target.connection")
+    def test_rejects_production_settings(self, connection):
+        connection.settings_dict = MagicMock()
+        with self.assertRaises(CommandError):
+            call_command("check_demo_target", verbosity=0)
 
 
 class DashboardScopeTests(TestCase):
